@@ -1,5 +1,5 @@
 // 本地静态服务（正确 MIME，供开发测试使用）
-// 用法：node scripts/serve.js   （默认端口 8000，可用 PORT 环境变量覆盖）
+// 用法：node tools/serve.js   （默认端口 8000，可用 PORT 环境变量覆盖）
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';

@@ -1,19 +1,19 @@
 // Service Worker：缓存静态资源，实现离线可用
 // 缓存名必须随资源列表改动一起升版：策略是 cache-first，
 // 不升版的话老用户会一直命中旧缓存，看不到新功能。
-const CACHE = 'ledger-v9';
+const CACHE = 'ledger-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css',
-  './js/app.js',
-  './js/bill.js',
-  './js/pdf.js',
-  './js/db.js',
-  './js/seed.js',
-  './js/charts.js',
-  './js/util.js',
+  './src/style.css',
+  './src/app.js',
+  './src/bill.js',
+  './src/pdf.js',
+  './src/db.js',
+  './src/seed.js',
+  './src/charts.js',
+  './src/util.js',
   './vendor/echarts.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

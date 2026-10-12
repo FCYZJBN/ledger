@@ -1,6 +1,6 @@
 // 通过 GitHub Git Data API 推送（走可达的 api.github.com，绕过常被阻断的 github.com git 端点）
 // 作为 `git push` 的兜底：把当前 HEAD 的提交内容镜像成一个提交推到远端分支
-// 用法：node scripts/deploy.mjs
+// 用法：node tools/deploy.mjs
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, sep, dirname } from 'node:path';

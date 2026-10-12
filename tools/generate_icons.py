@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """生成 PWA 图标：icon-192 / icon-512 / icon-maskable
-用法：python scripts/generate_icons.py
+用法：python tools/generate_icons.py
 
 配色沿用用户原图：深蓝 #003058、青 #19BCC3。
 图形只用两个元素 —— 粗体 ¥ 加一条青色横条。这不是偷懒：

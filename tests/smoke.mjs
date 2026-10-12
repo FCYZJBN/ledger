@@ -1033,10 +1033,10 @@ async function main() {
     return {
       api: true, regs: regs.length, controller: !!navigator.serviceWorker.controller, ready,
       cacheNames: names, cacheCount: urls.length,
-      hasApp: urls.some((u) => u.endsWith('/js/app.js')),
-      hasBill: urls.some((u) => u.endsWith('/js/bill.js')),
+      hasApp: urls.some((u) => u.endsWith('/src/app.js')),
+      hasBill: urls.some((u) => u.endsWith('/src/bill.js')),
       // bill.js 会 import pdf.js：它没进缓存的话，离线时农行那条导入路径会白屏
-      hasPdf: urls.some((u) => u.endsWith('/js/pdf.js')),
+      hasPdf: urls.some((u) => u.endsWith('/src/pdf.js')),
       hasRoot: urls.some((u) => u.endsWith('/ledger/') || u.endsWith('index.html')),
       // 缓存里出现过的 js/css。注意这**不能**直接当成「预缓存清单」来断言：
       // sw.js 的 fetch 处理器会把任何取到的东西都 put 进缓存，所以这些 URL 里

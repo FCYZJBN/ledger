@@ -70,7 +70,7 @@
 Service Worker 采用 **cache-first**：打开时立刻用本地缓存渲染（秒开、断网也能用），同时在后台悄悄拉一份新版存起来。
 
 - **代价**：刚发布的新版要**第二次打开**才生效。第一次打开看到的仍是上一版，这是为「秒开 + 稳定离线」付的价。
-- **对开发者的约束**：改了任何被缓存的资源（`js/*`、`css/*`、`index.html`、图标等），**必须同时把 `sw.js` 里的 `CACHE` 版本号 +1**。策略是 cache-first，不升版的话老用户会一直命中旧缓存，永远看不到新功能。（版本号是多少去 `sw.js` 里看 —— 这里不写死，免得又过期。）
+- **对开发者的约束**：改了任何被缓存的资源（`src/*`、`index.html`、图标等），**必须同时把 `sw.js` 里的 `CACHE` 版本号 +1**。策略是 cache-first，不升版的话老用户会一直命中旧缓存，永远看不到新功能。（版本号是多少去 `sw.js` 里看 —— 这里不写死，免得又过期。）
 - `sw.js` 里的 `ASSETS` 用的是 `caches.addAll()`，**全或无**：任一资源路径写错就整批失败，SW 装不上、离线能力全无。所以新增文件必须同时加进 `ASSETS`。
 - 这条有测试兜着：`离线·SW 注册并接管` 会断言缓存条目数与非空，`addAll` 整批失败会当场暴露。
 
@@ -78,7 +78,7 @@ Service Worker 采用 **cache-first**：打开时立刻用本地缓存渲染（�
 
 - 数据存在**本机浏览器**（IndexedDB），无账号、无云端、无追踪。
 - **导入的账单文件全程本地解析，不发起任何网络请求** —— 这条不是口号，冒烟测试会开着 CDP 的 Network 域统计全程请求，断言除页面自身资源外零出站（`账单·全程零出站请求`）。
-- 仓库 `.gitignore` 屏蔽了 `*账单*` / `*交易明细*` / `*.xlsx` / `*.pdf` 等通配，防止真实账单被误提交（本仓库是公开仓库）。`*.pdf` 这条是加农行导入时补的 —— 银行导出的文件名常是**纯数字**（如 `2609…476.pdf`），按名称通配根本盖不住，而不在忽略名单里的未跟踪文件会被 `scripts/deploy.mjs` 一起推上公开仓库。
+- 仓库 `.gitignore` 屏蔽了 `*账单*` / `*交易明细*` / `*.xlsx` / `*.pdf` 等通配，防止真实账单被误提交（本仓库是公开仓库）。`*.pdf` 这条是加农行导入时补的 —— 银行导出的文件名常是**纯数字**（如 `2609…476.pdf`），按名称通配根本盖不住，而不在忽略名单里的未跟踪文件会被 `tools/deploy.mjs` 一起推上公开仓库。
 - 清理浏览器数据会清空记账，请定期用「设置 → 导出备份（JSON）」保存到网盘 / 电脑作为唯一安全网。
 
 ## ⚠️ 账单导入的限制
@@ -107,8 +107,8 @@ Service Worker 采用 **cache-first**：打开时立刻用本地缓存渲染（�
 ├── index.html              入口页
 ├── manifest.json           PWA 清单
 ├── sw.js                   Service Worker（离线缓存）
-├── css/style.css           样式
-├── js/
+├── src/
+│   ├── style.css           样式
 │   ├── app.js              主逻辑（视图 / 记账 / 明细 / 统计 / 设置 / 导入导出 / 账单导入）
 │   ├── bill.js             账单解析（纯函数无 DOM：CSV 状态机 / 最小 xlsx 读取器 / 编码自适应 / 对账 / 去重 / 归类 / 退款配对 / 农行表格重建）
 │   ├── pdf.js              最小 PDF 文本提取器（纯函数无 DOM 无网络：对象表 / FlateDecode / Identity-H CID / ToUnicode CMap）
@@ -116,15 +116,18 @@ Service Worker 采用 **cache-first**：打开时立刻用本地缓存渲染（�
 │   ├── seed.js             默认分类 / 账户
 │   ├── charts.js           ECharts 图表封装
 │   └── util.js             工具函数
-├── vendor/echarts.min.js   本地图表库
+├── vendor/echarts.min.js   本地图表库（第三方，原样收进来）
 ├── icons/                  App 图标
 ├── docs/screenshots/       README 截图
-├── scripts/
-│   ├── serve.js            本地静态服务（正确 MIME）
+├── tests/
 │   ├── smoke.mjs           CDP 冒烟测试
-│   ├── sample-bills.mjs    合成账单样本（base64 内嵌，供冒烟测试，数据全靠编造）
+│   └── sample-bills.mjs    合成账单样本（base64 内嵌，供冒烟测试，数据全靠编造）
+├── tools/
+│   ├── serve.js            本地静态服务（正确 MIME）
 │   ├── screenshot.mjs      生成 README 截图
-│   └── generate_icons.py   图标生成脚本
+│   ├── generate_icons.py   图标生成脚本
+│   └── deploy.mjs          GitHub Pages 兜底推送（Git Data API）
+├── private/                真实账单与私密数据（已 .gitignore，绝不提交）
 └── LICENSE                 MIT
 ```
 
@@ -133,7 +136,7 @@ Service Worker 采用 **cache-first**：打开时立刻用本地缓存渲染（�
 本项目使用 ES Module，需通过 http 服务（并保证 `.js` 返回正确 MIME）：
 
 ```bash
-node scripts/serve.js        # 默认 http://localhost:8000
+node tools/serve.js        # 默认 http://localhost:8000
 # 或
 npx serve .
 ```
@@ -150,10 +153,10 @@ npx serve .
 ### 测试
 
 ```bash
-node scripts/serve.js          # 先起本地服务
-node scripts/smoke.mjs         # 端到端冒烟，48 项（渲染 / 记一笔 / 明细 / 统计 / 关于 / 图标面板 / 分类预算 / 预算联动 / 导入往返 / 账单导入 / 农行 PDF / 退款 / XSS / Service Worker / 断网重载）
-SMOKE_URL=https://fcyzjbn.github.io/ledger/ node scripts/smoke.mjs   # 直接对线上跑同一套
-node scripts/screenshot.mjs    # 重新生成 README 截图（需本地服务已起）
+node tools/serve.js          # 先起本地服务
+node tests/smoke.mjs         # 端到端冒烟，48 项（渲染 / 记一笔 / 明细 / 统计 / 关于 / 图标面板 / 分类预算 / 预算联动 / 导入往返 / 账单导入 / 农行 PDF / 退款 / XSS / Service Worker / 断网重载）
+SMOKE_URL=https://fcyzjbn.github.io/ledger/ node tests/smoke.mjs   # 直接对线上跑同一套
+node tools/screenshot.mjs    # 重新生成 README 截图（需本地服务已起）
 ```
 
 ### 国内网络推送备用方案
@@ -161,7 +164,7 @@ node scripts/screenshot.mjs    # 重新生成 README 截图（需本地服务已
 若 `git push` 连不上 github.com（`api.github.com` 通常仍可达），可用 Git Data API 兜底推送：
 
 ```bash
-node scripts/deploy.mjs
+node tools/deploy.mjs
 ```
 
 它会读取当前 HEAD 的提交信息，把本地文件全量同步成一个提交推到 `main`。注意提交由 GitHub 侧生成，**本地与远端内容一致但 sha 不同**；等 github.com 恢复后执行 `git fetch origin && git reset --hard origin/main` 对齐即可。
