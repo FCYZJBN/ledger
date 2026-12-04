@@ -10,7 +10,7 @@ import {
 
 // 应用版本：关于页与导出备份共用这一处，别再手写第二份。
 // 语义化版本：patch = 修复/小调整，minor = 新功能，major = 重大新功能或不兼容变化。
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.11.0';
 
 // ---------- DOM 工具 ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -104,6 +104,18 @@ function updateFabVisibility() {
   if (!fab) return;
   const hide = state.tab === 'stats' || (state.tab === 'settings' && state.subpage === 'import');
   fab.classList.toggle('is-hidden', hide);
+}
+
+// ---------- 反馈 / 动效辅助 ----------
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+// 安卓 Chrome 支持短震动；iOS 没有 navigator.vibrate，静默跳过。
+// 只在真正改变数据的动作上调用，别给每次点击都加。
+function haptic(pattern = 10) {
+  if (typeof navigator.vibrate !== 'function') return;
+  try { navigator.vibrate(pattern); } catch { /* 不支持或权限被拒，忽略 */ }
 }
 
 // ---------- 分类/账户查询 ----------
@@ -253,10 +265,22 @@ function updateTabbar() {
   updateFabVisibility();
 }
 
+let pageEnterTimer = null;
+function animatePageEnter() {
+  if (prefersReducedMotion()) return;
+  const view = $('#view');
+  view.classList.remove('page-enter');
+  void view.offsetWidth; // 强制重排，连续切 tab 时动画也能重播
+  view.classList.add('page-enter');
+  clearTimeout(pageEnterTimer);
+  pageEnterTimer = setTimeout(() => view.classList.remove('page-enter'), 220);
+}
+
 function switchTab(tab) {
   state.tab = tab;
   if (tab !== 'settings') state.subpage = null;
   render();
+  animatePageEnter();
   window.scrollTo(0, 0);
 }
 
@@ -787,7 +811,7 @@ async function saveCategoryBudgets() {
   state.subpage = null;
   state.tab = 'home';
   render();
-  toast(count ? `已保存 ${count} 个分类预算` : '已清空分类预算');
+  toast(count ? `已保存 ${count} 个分类预算` : '已清空分类预算', 'success');
 }
 
 function renderAccountManager() {
@@ -809,6 +833,7 @@ function renderAccountManager() {
 
 // ================= 弹层（记一笔/编辑） =================
 function openSheet(editingId = null, prefill = null) {
+  cancelSheetClose();
   state.editingId = editingId;
   if (editingId) {
     const t = transactions.find((x) => x.id === editingId);
@@ -839,14 +864,50 @@ function openSheet(editingId = null, prefill = null) {
     $('#sheet-note').value = prefill && prefill.note ? prefill.note : '';
   }
   renderSheet();
-  $('#sheet').classList.remove('hidden');
+  const sheet = $('#sheet');
+  sheet.classList.remove('hidden');
+  void sheet.offsetWidth; // 关闭中途重新打开时，让上滑动画从头播
   $('#sheet-backdrop').classList.remove('hidden');
   setTimeout(() => $('#sheet-amount').focus(), 250);
 }
 
+// 弹层关闭动画：先播 200ms 下滑，animationend 和超时兜底二选一；
+// 减少动效时直接收起，不等待。打开时要取消关闭状态，避免闪一下旧内容。
+let sheetCloseTimer = null;
+function cancelSheetClose() {
+  clearTimeout(sheetCloseTimer);
+  sheetCloseTimer = null;
+  const sheet = $('#sheet');
+  sheet.classList.remove('is-closing');
+  $('#sheet-backdrop').classList.remove('is-closing');
+  sheet.removeEventListener('animationend', onSheetCloseEnd);
+}
+
+function finishSheetClose() {
+  clearTimeout(sheetCloseTimer);
+  sheetCloseTimer = null;
+  const sheet = $('#sheet');
+  const backdrop = $('#sheet-backdrop');
+  sheet.classList.add('hidden');
+  backdrop.classList.add('hidden');
+  sheet.classList.remove('is-closing');
+  backdrop.classList.remove('is-closing');
+  sheet.removeEventListener('animationend', onSheetCloseEnd);
+}
+
+function onSheetCloseEnd(e) {
+  if (e.target === $('#sheet') && e.animationName === 'sheetOut') finishSheetClose();
+}
+
 function closeSheet() {
-  $('#sheet').classList.add('hidden');
-  $('#sheet-backdrop').classList.add('hidden');
+  const sheet = $('#sheet');
+  if (sheet.classList.contains('hidden')) return;
+  if (prefersReducedMotion()) { finishSheetClose(); return; }
+  sheet.classList.add('is-closing');
+  $('#sheet-backdrop').classList.add('is-closing');
+  clearTimeout(sheetCloseTimer);
+  sheetCloseTimer = setTimeout(finishSheetClose, 260);
+  sheet.addEventListener('animationend', onSheetCloseEnd);
 }
 
 function renderSheet() {
@@ -931,14 +992,14 @@ function sanitizeAmount(e) {
 async function saveSheet() {
   // 金额框里永远是正数，符号在这一处由「退款」开关决定。
   const raw = parseAmount($('#sheet-amount').value);
-  if (raw <= 0) { toast('请输入金额'); return; }
+  if (raw <= 0) { toast('请输入金额', 'warning'); return; }
   // 退款 = 负数支出。不新增 type，是因为所有汇总都长成
   // `filter(type === 'expense').reduce((s, t) => s + t.amount, 0)` 的样子，
   // 金额一旦可为负，支出合计、分类预算、占比环图、趋势柱图、日均全都自动算对；
   // 若新增一个 'refund' 类型，上面每一处都得改，收益却一样。
   const amount = state.sheetRefund && state.sheetType === 'expense' ? -raw : raw;
-  if (!state.sheetCategoryId) { toast('请选择分类'); return; }
-  if (!state.sheetAccountId) { toast('请选择账户'); return; }
+  if (!state.sheetCategoryId) { toast('请选择分类', 'warning'); return; }
+  if (!state.sheetAccountId) { toast('请选择账户', 'warning'); return; }
   const existing = state.editingId ? transactions.find((x) => x.id === state.editingId) : null;
   const txn = {
     id: state.editingId || uid(),
@@ -960,12 +1021,21 @@ async function saveSheet() {
   if (amount < 0 && state.sheetRefundTarget) txn.refundOf = state.sheetRefundTarget;
   // 保存前判断：这笔是否让某分类由「未超」变「已超」（编辑时排除这条的旧值）
   const overMsg = crossBudgetMessage(txn);
+  const wasEditing = !!state.editingId;
   if (state.editingId) await db.txns.update(txn);
   else await db.txns.add(txn);
   closeSheet();
   await loadData();
   render();
-  toast(overMsg || '已保存');
+  haptic(10);
+  if (overMsg) {
+    toast(overMsg, 'warning');
+  } else {
+    const catName = (catById(txn.categoryId) || {}).name || '未分类';
+    const amountText = fmtMoney(Math.abs(amount));
+    const verb = wasEditing ? '已更新' : (amount < 0 ? '已记退款' : '已记一笔');
+    toast(`${verb} ${amountText} · ${catName}`, 'success');
+  }
 }
 
 // 若本次保存使该分类本月支出跨过预算红线，返回提示文案，否则 null
@@ -996,11 +1066,39 @@ async function deleteTxn(id) {
   await db.txns.remove(id);
   await loadData();
   render();
-  toast('已删除');
+  haptic(8);
+  toast('已删除', 'info');
 }
 
 // ================= 弹窗 / 提示 =================
+let modalCloseTimer = null;
+function cancelModalClose() {
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  const modal = $('#modal');
+  modal.classList.remove('is-closing');
+  $('#modal-backdrop').classList.remove('is-closing');
+  modal.removeEventListener('animationend', onModalCloseEnd);
+}
+
+function finishModalClose() {
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  const modal = $('#modal');
+  const backdrop = $('#modal-backdrop');
+  modal.classList.add('hidden');
+  backdrop.classList.add('hidden');
+  modal.classList.remove('is-closing');
+  backdrop.classList.remove('is-closing');
+  modal.removeEventListener('animationend', onModalCloseEnd);
+}
+
+function onModalCloseEnd(e) {
+  if (e.target === $('#modal') && e.animationName === 'modalOut') finishModalClose();
+}
+
 function showModal({ title, body, actions }) {
+  cancelModalClose();
   $('#modal-title').textContent = title;
   $('#modal-body').innerHTML = body;
   const foot = $('#modal-foot');
@@ -1012,15 +1110,24 @@ function showModal({ title, body, actions }) {
     b.addEventListener('click', () => a.onClick());
     foot.appendChild(b);
   });
-  $('#modal').classList.remove('hidden');
+  const modal = $('#modal');
+  modal.classList.remove('hidden');
+  void modal.offsetWidth; // 关闭中途又弹新对话框时，让入场动画重播
   $('#modal-backdrop').classList.remove('hidden');
 }
-// 关闭弹窗时若有等待中的对话框，一律当作「取消」——否则 Promise 永远悬着，调用方静默卡死
+// 关闭弹窗时若有等待中的对话框，一律当作「取消」——否则 Promise 永远悬着，调用方静默卡死。
+// 注意：Promise 必须立即结算，不能等关闭动画播完。
 let dialogResolve = null;
 function hideModal() {
-  $('#modal').classList.add('hidden');
-  $('#modal-backdrop').classList.add('hidden');
   if (dialogResolve) { const done = dialogResolve; dialogResolve = null; done(null); }
+  const modal = $('#modal');
+  if (modal.classList.contains('hidden')) return;
+  if (prefersReducedMotion()) { finishModalClose(); return; }
+  modal.classList.add('is-closing');
+  $('#modal-backdrop').classList.add('is-closing');
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = setTimeout(finishModalClose, 220);
+  modal.addEventListener('animationend', onModalCloseEnd);
 }
 
 // 通用多选项对话框：resolve 所选项的 value，点 ✕/背景关闭则 resolve null
@@ -1043,13 +1150,46 @@ function confirmDialog(message) {
   ]);
 }
 
+// Toast 分四类：success / warning / danger / info。
+// 文案一律用 textContent 写入，图标和文字是两个独立节点，不解析 HTML。
+const TOAST_ICONS = { success: '✓', warning: '!', danger: '✕', info: 'i' };
+const TOAST_MS = { success: 1600, warning: 2800, danger: 2800, info: 1800 };
 let toastTimer = null;
-function toast(msg) {
+let toastLeaveTimer = null;
+
+function toast(msg, type = 'info') {
+  const kind = TOAST_ICONS[type] ? type : 'info';
   const t = $('#toast');
-  t.textContent = msg;
-  t.classList.remove('hidden');
+  const icon = document.createElement('span');
+  icon.className = 'toast-ico';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = TOAST_ICONS[kind];
+  const text = document.createElement('span');
+  text.className = 'toast-text';
+  text.textContent = msg;
+  t.replaceChildren(icon, text);
+  t.dataset.type = kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+  clearTimeout(toastLeaveTimer);
+  t.classList.remove('hidden', 'is-leaving');
+  toastTimer = setTimeout(dismissToast, TOAST_MS[kind]);
+}
+
+function dismissToast() {
+  clearTimeout(toastTimer);
+  const t = $('#toast');
+  if (t.classList.contains('hidden')) return;
+  if (prefersReducedMotion()) {
+    t.classList.add('hidden');
+    t.classList.remove('is-leaving');
+    return;
+  }
+  t.classList.add('is-leaving');
+  clearTimeout(toastLeaveTimer);
+  toastLeaveTimer = setTimeout(() => {
+    t.classList.add('hidden');
+    t.classList.remove('is-leaving');
+  }, 170);
 }
 
 // ================= 图标点选 =================
@@ -1168,7 +1308,7 @@ function openCategoryModal({ catId = null, type = 'expense', presetParentId = nu
 
 async function saveCategory(catId, type) {
   const name = $('#c-name').value.trim();
-  if (!name) { toast('请输入名称'); return; }
+  if (!name) { toast('请输入名称', 'warning'); return; }
   const icon = $('#c-icon').value.trim() || '📦';
   const color = safeColor($('#c-color').value);
   const parentId = $('#c-parent').value || null;
@@ -1183,14 +1323,14 @@ async function saveCategory(catId, type) {
   hideModal();
   await loadData();
   render();
-  toast('已保存');
+  toast('已保存', 'success');
 }
 
 async function deleteCategory(id) {
   const cat = catById(id);
   const kids = childrenOf(id);
   const ids = [id, ...kids.map((k) => k.id)];
-  if (transactions.some((t) => ids.includes(t.categoryId))) { toast('该分类下有记录，无法删除'); return; }
+  if (transactions.some((t) => ids.includes(t.categoryId))) { toast('该分类下有记录，无法删除', 'warning'); return; }
   const ok = await confirmDialog(`删除分类「${cat.name}」${kids.length ? `及其 ${kids.length} 个子分类` : ''}？`);
   if (!ok) return;
   for (const cid of ids) await db.categories.remove(cid);
@@ -1204,7 +1344,8 @@ async function deleteCategory(id) {
   }
   await loadData();
   render();
-  toast('已删除');
+  haptic(8);
+  toast('已删除', 'info');
 }
 
 function openAccountModal(acctId) {
@@ -1225,7 +1366,7 @@ function openAccountModal(acctId) {
 
 async function saveAccount(acctId) {
   const name = $('#a-name').value.trim();
-  if (!name) { toast('请输入名称'); return; }
+  if (!name) { toast('请输入名称', 'warning'); return; }
   const existing = acctId ? acctById(acctId) : null;
   const a = {
     id: acctId || uid(),
@@ -1238,24 +1379,25 @@ async function saveAccount(acctId) {
   hideModal();
   await loadData();
   render();
-  toast('已保存');
+  toast('已保存', 'success');
 }
 
 async function deleteAccount(id) {
   const a = acctById(id);
-  if (transactions.some((t) => t.accountId === id)) { toast('该账户下有记录，无法删除'); return; }
+  if (transactions.some((t) => t.accountId === id)) { toast('该账户下有记录，无法删除', 'warning'); return; }
   const ok = await confirmDialog(`删除账户「${a.name}」？`);
   if (!ok) return;
   await db.accounts.remove(id);
   await loadData();
   render();
-  toast('已删除');
+  haptic(8);
+  toast('已删除', 'info');
 }
 
 // ================= 预算 =================
 async function saveBudget() {
   const v = parseAmount($('#budget-input').value);
-  if (v <= 0) { toast('请输入有效的预算金额'); return; }
+  if (v <= 0) { toast('请输入有效的预算金额', 'warning'); return; }
   // 总预算低于已分配的分类预算合计 → 提醒但允许保存（沿用「只提醒不拦截」）
   // 调低总预算时刻意不提供「自动调整分类预算」：怎么重排是你的决定，去分类预算页改
   const allocated = allocatedTotal();
@@ -1272,7 +1414,7 @@ async function saveBudget() {
   budgetAmount = v;
   state.tab = 'home';
   render();
-  toast('预算已保存');
+  toast('预算已保存', 'success');
 }
 
 // ================= 导出 / 导入 =================
@@ -1301,8 +1443,9 @@ function exportJSON() {
     accounts,
     transactions,
   };
-  download('记账备份-' + todayStr() + '.json', JSON.stringify(data, null, 2), 'application/json');
-  toast('已导出 JSON 备份');
+  const filename = '记账备份-' + todayStr() + '.json';
+  download(filename, JSON.stringify(data, null, 2), 'application/json');
+  toast('已导出：' + filename, 'success');
 }
 
 function exportCSV() {
@@ -1317,8 +1460,9 @@ function exportCSV() {
     (t.amount / 100).toFixed(2),
   ]);
   const csv = [header, ...rows].map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  download('记账明细-' + todayStr() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
-  toast('已导出 CSV 明细');
+  const filename = '记账明细-' + todayStr() + '.csv';
+  download(filename, '﻿' + csv, 'text/csv;charset=utf-8');
+  toast('已导出：' + filename, 'success');
 }
 
 // 白名单。加了新的账单来源必须在这里加前缀，漏了不会报错 ——
@@ -1442,9 +1586,10 @@ function importJSON(file) {
       await db.importAll(cleaned);
       await loadData();
       render();
-      toast('导入成功');
+      haptic(12);
+      toast('已导入：' + (file.name || '备份文件'), 'success');
     } catch (err) {
-      toast('导入失败：' + err.message);
+      toast('导入失败：' + err.message, 'danger');
     }
   };
   reader.readAsText(file);
@@ -1750,8 +1895,8 @@ function onBillRowCat(sel) {
 async function commitBillImport() {
   if (!billDraft) return;
   const picked = billDraft.rows.filter((r) => r.checked);
-  if (!picked.length) { toast('还没有勾选任何记录'); return; }
-  if (!billDraft.accountId) { toast('请先选择账户'); return; }
+  if (!picked.length) { toast('还没有勾选任何记录', 'warning'); return; }
+  if (!billDraft.accountId) { toast('请先选择账户', 'warning'); return; }
 
   const batchId = billDraft.batchId;
   const list = [];
@@ -1801,6 +1946,7 @@ async function commitBillImport() {
 }
 
 function showImportDone(count, batchId, learned) {
+  haptic(12);
   showModal({
     title: '导入完成',
     body: `<div class="confirm-msg">已导入 <b>${count}</b> 条记录。${
@@ -1815,11 +1961,12 @@ function showImportDone(count, batchId, learned) {
 
 async function undoImport(batchId) {
   const ids = transactions.filter((t) => t.importBatch === batchId).map((t) => t.id);
-  if (!ids.length) { toast('没有找到这次导入的记录'); return; }
+  if (!ids.length) { toast('没有找到这次导入的记录', 'warning'); return; }
   await db.txns.removeMany(ids);
   await loadData();
   render();
-  toast(`已撤销 ${ids.length} 条`);
+  haptic(8);
+  toast(`已撤销 ${ids.length} 条`, 'info');
 }
 
 // ================= 事件绑定 =================

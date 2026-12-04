@@ -92,6 +92,22 @@ async function main() {
   const childShown = await evalJs(`!!document.querySelector('.cat-child')`);
   await evalJs(`document.querySelector('.cat-child').click()`); // 选子类
   await sleep(150);
+  // 保存前挂探针：轻触感是否调用 + 弹层关闭动画是否真的启动
+  await evalJs(`(() => {
+    window.__vibrations = [];
+    try {
+      Object.defineProperty(navigator, 'vibrate', {
+        configurable: true,
+        value: (p) => { window.__vibrations.push(p); return true; },
+      });
+    } catch (e) {
+      try { Navigator.prototype.vibrate = (p) => { window.__vibrations.push(p); return true; }; } catch (e2) {}
+    }
+    window.__sheetClosingSeen = false;
+    new MutationObserver(() => {
+      if (document.querySelector('#sheet').classList.contains('is-closing')) window.__sheetClosingSeen = true;
+    }).observe(document.querySelector('#sheet'), { attributes: true, attributeFilter: ['class'] });
+  })()`);
   await evalJs(`document.querySelector('#sheet-save').click()`);
   await sleep(600);
 
@@ -99,8 +115,18 @@ async function main() {
     sheetHidden: document.querySelector('#sheet').classList.contains('hidden'),
     txnCount: document.querySelectorAll('.txn').length,
     has25: document.querySelector('#view').textContent.includes('25.50'),
+    toastType: document.querySelector('#toast').dataset.type,
+    toastText: (document.querySelector('#toast')||{}).textContent || '',
+    toastIcon: ((document.querySelector('#toast .toast-ico')||{}).textContent) || '',
+    vibrations: (window.__vibrations || []).length,
+    closingSeen: !!window.__sheetClosingSeen,
   })`));
-  results.push(['记一笔保存', sheetOpen && childShown && saved.sheetHidden && saved.txnCount === 1 && saved.has25, saved]);
+  results.push(['记一笔保存',
+    sheetOpen && childShown && saved.sheetHidden && saved.txnCount === 1 && saved.has25
+    && saved.toastType === 'success' && saved.toastText.includes('已记一笔')
+    && saved.toastText.includes('25.50') && saved.toastText.includes('早餐')
+    && saved.toastIcon === '✓' && saved.vibrations > 0 && saved.closingSeen,
+    saved]);
 
   // 3. 切到明细，确认分组 + 删除按钮
   await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'list').click()`);
@@ -131,14 +157,34 @@ async function main() {
   const about = JSON.parse(await evalJs(`JSON.stringify({
     hasHero: !!document.querySelector('.about-hero'),
     hasTitle: document.querySelector('#view').textContent.includes('使用帮助'),
-    version: document.querySelector('#view').textContent.includes('v1.10.0'),
+    version: document.querySelector('#view').textContent.includes('v1.11.0'),
     backBtn: !!document.querySelector('[data-action="back-settings"]'),
   })`));
   results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.version && about.backBtn, about]);
 
-  // 6. 分类管理 → 新增大类 → 图标点选面板
+  // 5b. 导出反馈：toast 必须带实际文件名。
+  // 测试里拦掉真实下载，只验证反馈，不在本机留下文件。
   await evalJs(`document.querySelector('[data-action="back-settings"]').click()`);
-  await sleep(200);
+  await sleep(250);
+  await evalJs(`(() => {
+    window.__origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {};
+  })()`);
+  await evalJs(`document.querySelector('[data-action="export-json"]').click()`);
+  await sleep(300);
+  const exportFb = JSON.parse(await evalJs(`JSON.stringify({
+    type: document.querySelector('#toast').dataset.type,
+    text: (document.querySelector('#toast')||{}).textContent || '',
+  })`));
+  await evalJs(`(() => {
+    if (window.__origAnchorClick) HTMLAnchorElement.prototype.click = window.__origAnchorClick;
+    delete window.__origAnchorClick;
+  })()`);
+  results.push(['导出·成功反馈带文件名',
+    exportFb.type === 'success' && exportFb.text.includes('已导出：') && exportFb.text.includes('.json'),
+    exportFb]);
+
+  // 6. 分类管理 → 新增大类 → 图标点选面板
   await evalJs(`document.querySelector('[data-action="manage-cats"]').click()`);
   await sleep(200);
   await evalJs(`document.querySelector('[data-action="add-parent"][data-type="expense"]').click()`);
@@ -261,10 +307,14 @@ async function main() {
     fired: typeof window.__xss !== 'undefined',
     toastText: (document.querySelector('#toast')||{}).textContent || '',
     toastChildren: (document.querySelector('#toast')||{}).childElementCount,
-    injectedImgs: document.querySelectorAll('#toast img, #view img, .cat-area img').length,
+    injectedImgs: document.querySelectorAll('#toast img, #toast script, #view img, .cat-area img').length,
     literalInList: (document.querySelector('#view')||{}).textContent.includes('<img'),
   })`));
-  results.push(['XSS 注入不生效', !xss.fired && xss.toastChildren === 0 && xss.injectedImgs === 0 && xss.toastText.includes('<img'), xss]);
+  // toast 现在是「图标 + 文本」两个节点；断言不能再用 childElementCount === 0，
+  // 改成「恰好两个节点、没有解析出 img/script、注入内容仍是字面量」。
+  results.push(['XSS 注入不生效',
+    !xss.fired && xss.toastChildren === 2 && xss.injectedImgs === 0 && xss.toastText.includes('<img'),
+    xss]);
 
   // 11. 总预算与分类预算联动：不一致时弹框，选「把总预算改为合计」
   await evalJs(`document.querySelector('#fab') && document.querySelector('#sheet-backdrop').click()`);
@@ -1074,6 +1124,19 @@ async function main() {
   results.push(['视觉·统计页收起悬浮按钮',
     fabStats.hidden && fabStats.pe === 'none' && !fabHome.hidden && fabHome.pe !== 'none',
     { fabStats, fabHome }]);
+
+  // 动效·减少动效时弹层立即关闭（不能等 200ms 动画）
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await evalJs(`document.querySelector('#fab').click()`);
+  await sleep(200);
+  await evalJs(`document.querySelector('#sheet-backdrop').click()`);
+  await sleep(60);
+  const reduceClose = JSON.parse(await evalJs(`JSON.stringify({
+    hidden: document.querySelector('#sheet').classList.contains('hidden'),
+    closing: document.querySelector('#sheet').classList.contains('is-closing'),
+  })`));
+  results.push(['动效·减少动效时弹层立即关闭', reduceClose.hidden && !reduceClose.closing, reduceClose]);
+  await send('Emulation.setEmulatedMedia', { features: [] });
 
   // ============ Service Worker / 离线 ============
   // 这两项必须放最后：断网用例会导航重载页面，前面用过的一切页内状态都会没。
