@@ -131,9 +131,10 @@ async function main() {
   const about = JSON.parse(await evalJs(`JSON.stringify({
     hasHero: !!document.querySelector('.about-hero'),
     hasTitle: document.querySelector('#view').textContent.includes('使用帮助'),
+    version: document.querySelector('#view').textContent.includes('v1.10.0'),
     backBtn: !!document.querySelector('[data-action="back-settings"]'),
   })`));
-  results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.backBtn, about]);
+  results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.version && about.backBtn, about]);
 
   // 6. 分类管理 → 新增大类 → 图标点选面板
   await evalJs(`document.querySelector('[data-action="back-settings"]').click()`);

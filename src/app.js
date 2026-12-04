@@ -8,6 +8,10 @@ import {
   todayStr, toDateStr, monthKey, thisMonthKey, addMonths, lastNMonthKeys, daysInMonth,
 } from './util.js';
 
+// 应用版本：关于页与导出备份共用这一处，别再手写第二份。
+// 语义化版本：patch = 修复/小调整，minor = 新功能，major = 重大新功能或不兼容变化。
+const APP_VERSION = '1.10.0';
+
 // ---------- DOM 工具 ----------
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -678,7 +682,7 @@ function renderAbout() {
     </div></div>
 
     <div class="set-group"><div class="set-title">版本</div><div class="set-card">
-      <div class="set-row plain">记账本 v1.0 · 开源（MIT） · 数据仅存本机</div>
+      <div class="set-row plain">记账本 v${APP_VERSION} · 开源（MIT） · 数据仅存本机</div>
     </div></div>
   </div>`;
 }
@@ -1287,6 +1291,7 @@ function download(filename, content, mime) {
 function exportJSON() {
   const data = {
     app: '记账本',
+    appVersion: APP_VERSION, // 应用版本；下面的 version 是备份数据格式版本，两者别混
     version: 1,
     exportedAt: new Date().toISOString(),
     budget: budgetAmount,
