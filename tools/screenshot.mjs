@@ -166,6 +166,27 @@ async function main() {
   await sleep(1200);
   await shot('06-stats-dark');
 
+  // 浅色设置页：展示五套皮肤色卡与「跟随系统」开关
+  await evalJs(`localStorage.setItem('ledger-theme', 'light')`);
+  await send('Page.reload');
+  await sleep(2600);
+  await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'settings').click()`);
+  await sleep(500);
+  await shot('07-settings');
+
+  // 三套新皮肤的首页预览
+  for (const [file, id] of [['08-home-starry', 'starry'], ['09-home-amber', 'amber'], ['10-home-pink', 'pink']]) {
+    await evalJs(`localStorage.setItem('ledger-theme', '${id}')`);
+    await send('Page.reload');
+    await sleep(2600);
+    await shot(file);
+  }
+
+  // 少女粉下的设置页：验证色卡选中圈与开关配色跟着皮肤走
+  await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'settings').click()`);
+  await sleep(500);
+  await shot('11-settings-pink');
+
   console.log('✅ 截图完成 ->', OUT);
   ws.close();
   chrome.kill();

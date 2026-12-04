@@ -10,19 +10,29 @@
   <title>记账本</title>
 
   <!-- 主题必须在首屏绘制前定下来，否则会先白后黑闪一下。
-       这段同步脚本尽量小，只做三件事：读偏好、定 data-theme、同步浏览器顶栏色。 -->
+       这段同步脚本尽量小，只做三件事：读偏好、定 data-theme、同步浏览器顶栏色。
+       五套皮肤的 id 与 src/style.css / src/app.js 必须一致。 -->
   <script>
     (function () {
       try {
-        var pref = localStorage.getItem('ledger-theme') || 'auto';
-        var dark = pref === 'dark' ||
-          (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var META = {
+          light: '#003058', dark: '#0B131C', starry: '#0B0E1F',
+          amber: '#8A4B10', pink: '#CC2229'
+        };
+        var DARK = { dark: 1, starry: 1 };
+        var stored = localStorage.getItem('ledger-theme') || 'auto';
+        // 旧版存的是 auto / light / dark，天然兼容；未知值一律退回跟随系统
+        var pref = META[stored] ? stored : 'auto';
+        var theme = pref;
+        if (pref === 'auto') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
         var root = document.documentElement;
-        root.dataset.theme = dark ? 'dark' : 'light';
+        root.dataset.theme = theme;
         root.dataset.themePref = pref;
-        root.style.colorScheme = dark ? 'dark' : 'light';
+        root.style.colorScheme = DARK[theme] ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0B131C' : '#003058');
+        if (meta) meta.setAttribute('content', META[theme]);
       } catch (e) { /* 隐私模式下 localStorage 可能不可用，按默认浅色走 */ }
     })();
   </script>

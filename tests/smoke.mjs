@@ -157,7 +157,7 @@ async function main() {
   const about = JSON.parse(await evalJs(`JSON.stringify({
     hasHero: !!document.querySelector('.about-hero'),
     hasTitle: document.querySelector('#view').textContent.includes('使用帮助'),
-    version: document.querySelector('#view').textContent.includes('v1.11.0'),
+    version: document.querySelector('#view').textContent.includes('v1.12.0'),
     backBtn: !!document.querySelector('[data-action="back-settings"]'),
   })`));
   results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.version && about.backBtn, about]);
@@ -1060,13 +1060,17 @@ async function main() {
   const themeDefault = JSON.parse(await evalJs(`JSON.stringify({
     pref: document.documentElement.dataset.themePref,
     theme: document.documentElement.dataset.theme,
-    buttons: document.querySelectorAll('.theme-btn[data-theme-pref]').length,
+    swatches: document.querySelectorAll('.theme-swatch[data-theme-pref]').length,
+    auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
+    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
   })`));
   results.push(['主题·默认跟随系统',
-    themeDefault.pref === 'auto' && themeDefault.theme === 'light' && themeDefault.buttons === 3,
+    themeDefault.pref === 'auto' && themeDefault.theme === 'light'
+    && themeDefault.swatches === 5 && themeDefault.auto === 'true'
+    && themeDefault.active === 'light',
     themeDefault]);
 
-  await evalJs(`document.querySelector('[data-theme-pref="dark"]').click()`);
+  await evalJs(`document.querySelector('.theme-swatch[data-theme-pref="dark"]').click()`);
   await sleep(300);
   const themeDark = JSON.parse(await evalJs(`JSON.stringify({
     pref: document.documentElement.dataset.themePref,
@@ -1074,12 +1078,14 @@ async function main() {
     stored: localStorage.getItem('ledger-theme'),
     card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim().toLowerCase(),
     meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
-    active: document.querySelector('.theme-btn.is-active')?.dataset.themePref || '',
+    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
+    auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
   })`));
   results.push(['主题·切换深色并写盘',
     themeDark.pref === 'dark' && themeDark.theme === 'dark'
     && themeDark.stored === 'dark' && themeDark.card === '#121d29'
-    && themeDark.meta === '#0b131c' && themeDark.active === 'dark',
+    && themeDark.meta === '#0b131c' && themeDark.active === 'dark'
+    && themeDark.auto === 'false',
     themeDark]);
 
   await send('Page.reload');
@@ -1093,19 +1099,74 @@ async function main() {
     themeReload.pref === 'dark' && themeReload.theme === 'dark' && themeReload.stored === 'dark',
     themeReload]);
 
+  // 五套皮肤逐一启用，断言「令牌真的变了」而不是只有按钮高亮。
+  // 期望值同时钉住卡片色、品牌色、color-scheme 与顶栏色。
   await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'settings').click()`);
   await sleep(300);
-  await evalJs(`document.querySelector('[data-theme-pref="auto"]').click()`);
+  const themeSkins = JSON.parse(await evalJs(`(function () {
+    const want = {
+      light:  { card: '#ffffff', brand: '#003058', scheme: 'light', meta: '#003058' },
+      dark:   { card: '#121d29', brand: '#19bcc3', scheme: 'dark',  meta: '#0b131c' },
+      starry: { card: '#12162e', brand: '#a99cff', scheme: 'dark',  meta: '#0b0e1f' },
+      amber:  { card: '#fffdf8', brand: '#8a4b10', scheme: 'light', meta: '#8a4b10' },
+      pink:   { card: '#ffffff', brand: '#cc2229', scheme: 'light', meta: '#cc2229' }
+    };
+    const out = {};
+    document.querySelectorAll('.theme-swatch[data-theme-pref]').forEach((b) => {
+      b.click();
+      const cs = getComputedStyle(document.documentElement);
+      out[b.dataset.themePref] = {
+        theme: document.documentElement.dataset.theme,
+        card: cs.getPropertyValue('--card').trim().toLowerCase(),
+        brand: cs.getPropertyValue('--brand').trim().toLowerCase(),
+        scheme: document.documentElement.style.colorScheme,
+        stored: localStorage.getItem('ledger-theme'),
+        meta: (document.querySelector('meta[name="theme-color"]') || {}).content?.toLowerCase() || '',
+        active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || ''
+      };
+    });
+    return JSON.stringify({ want, out });
+  })()`));
+  const skinsOk = Object.entries(themeSkins.want).every(([id, w]) => {
+    const got = themeSkins.out[id] || {};
+    return got.theme === id && got.card === w.card && got.brand === w.brand
+      && got.scheme === w.scheme && got.stored === id && got.meta === w.meta && got.active === id;
+  });
+  results.push(['主题·五套皮肤令牌齐全', skinsOk, themeSkins]);
+
+  // 首屏脚本也要认识新皮肤，否则重载后会先闪回默认色
+  await evalJs(`localStorage.setItem('ledger-theme', 'starry')`);
+  await send('Page.reload');
+  await sleep(2600);
+  const themeFirstPaint = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    scheme: document.documentElement.style.colorScheme,
+    meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
+    card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim().toLowerCase(),
+  })`));
+  results.push(['主题·星空重载无闪回',
+    themeFirstPaint.pref === 'starry' && themeFirstPaint.theme === 'starry'
+    && themeFirstPaint.scheme === 'dark' && themeFirstPaint.meta === '#0b0e1f'
+    && themeFirstPaint.card === '#12162e',
+    themeFirstPaint]);
+
+  await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'settings').click()`);
+  await sleep(300);
+  await evalJs(`document.querySelector('.theme-auto-row').click()`);
   await sleep(300);
   const themeAuto = JSON.parse(await evalJs(`JSON.stringify({
     pref: document.documentElement.dataset.themePref,
     theme: document.documentElement.dataset.theme,
     stored: localStorage.getItem('ledger-theme'),
     meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
+    auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
+    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
   })`));
   results.push(['主题·恢复跟随系统',
     themeAuto.pref === 'auto' && themeAuto.theme === 'light'
-    && themeAuto.stored === 'auto' && themeAuto.meta === '#003058',
+    && themeAuto.stored === 'auto' && themeAuto.meta === '#003058'
+    && themeAuto.auto === 'true' && themeAuto.active === 'light',
     themeAuto]);
 
   // FAB 在统计页必须收起，否则会压住柱状图的 x 轴；回到首页要恢复

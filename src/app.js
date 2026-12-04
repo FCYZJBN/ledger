@@ -10,7 +10,7 @@ import {
 
 // 应用版本：关于页与导出备份共用这一处，别再手写第二份。
 // 语义化版本：patch = 修复/小调整，minor = 新功能，major = 重大新功能或不兼容变化。
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 
 // ---------- DOM 工具 ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -60,27 +60,35 @@ const state = {
 };
 
 // ---------- 主题 ----------
-// 偏好三档：auto / light / dark。首屏脚本已经先定好 data-theme，
-// 这里负责响应切换、同步浏览器顶栏色，以及在统计页重绘 canvas。
+// 五套皮肤：light / dark / starry / amber / pink；另有 auto —— 跟随系统，
+// 只在浅色与深色之间切。首屏脚本已经先定好 data-theme，这里负责响应切换、
+// 同步浏览器顶栏色，以及在统计页重绘 canvas。
 const THEME_KEY = 'ledger-theme';
-const THEME_META = { light: '#003058', dark: '#0B131C' };
+const THEME_NAMES = { light: '浅色', dark: '深色', starry: '星空', amber: '橙黄', pink: '少女粉' };
+const THEME_META = {
+  light: '#003058', dark: '#0B131C', starry: '#0B0E1F', amber: '#8A4B10', pink: '#CC2229',
+};
+// 决定 color-scheme 的只有「深底浅字」这两套；橙黄/少女粉是浅底深字
+const DARK_THEMES = new Set(['dark', 'starry']);
 
 function themePref() {
   return document.documentElement.dataset.themePref || 'auto';
 }
 
 function resolveTheme(pref) {
-  if (pref === 'dark') return 'dark';
-  if (pref === 'light') return 'light';
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  if (pref === 'auto') {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return THEME_NAMES[pref] ? pref : 'light';
 }
 
 function applyTheme(pref, persist = true) {
+  if (pref !== 'auto' && !THEME_NAMES[pref]) pref = 'auto';
   const theme = resolveTheme(pref);
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.themePref = pref;
-  root.style.colorScheme = theme;
+  root.style.colorScheme = DARK_THEMES.has(theme) ? 'dark' : 'light';
   if (persist) {
     try { localStorage.setItem(THEME_KEY, pref); } catch { /* 隐私模式下写不了，忽略 */ }
   }
@@ -93,9 +101,23 @@ function applyTheme(pref, persist = true) {
 
 function updateThemeButtons() {
   const pref = themePref();
-  $$('.theme-btn[data-theme-pref]').forEach((b) => {
-    b.classList.toggle('is-active', b.dataset.themePref === pref);
+  // 跟随系统时，高亮的是系统当前解析出的浅色/深色，而不是某一套彩色皮肤
+  const active = resolveTheme(pref);
+  $$('.theme-swatch[data-theme-pref]').forEach((b) => {
+    const on = b.dataset.themePref === active;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  const auto = $('.theme-auto-row');
+  if (auto) {
+    const on = pref === 'auto';
+    auto.classList.toggle('is-on', on);
+    auto.setAttribute('aria-checked', on ? 'true' : 'false');
+    const knob = auto.querySelector('.switch');
+    if (knob) knob.classList.toggle('is-on', on);
+    const hint = auto.querySelector('em');
+    if (hint) hint.textContent = on ? `当前：${THEME_NAMES[active]}` : '打开后按手机系统切换';
+  }
 }
 
 // 统计页要完整看图表，导入确认页底部有固定操作条 —— 这两处收起悬浮按钮
@@ -611,11 +633,17 @@ function renderSettingsHome() {
     <div class="set-group">
       <div class="set-title">外观</div>
       <div class="set-card">
-        <div class="theme-seg" role="group" aria-label="主题">
-          <button class="theme-btn ${themePref() === 'auto' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="auto">跟随系统</button>
-          <button class="theme-btn ${themePref() === 'light' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="light">浅色</button>
-          <button class="theme-btn ${themePref() === 'dark' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="dark">深色</button>
+        <div class="theme-swatches" role="group" aria-label="主题">
+          ${Object.entries(THEME_NAMES).map(([id, name]) => `
+          <button class="theme-swatch" data-action="set-theme" data-theme-pref="${id}" aria-pressed="false">
+            <span class="swatch-chip" aria-hidden="true"></span>
+            <span>${name}</span>
+          </button>`).join('')}
         </div>
+        <button class="set-row theme-auto-row" data-action="toggle-auto-theme" role="switch" aria-checked="false">
+          <span class="theme-auto-label">跟随系统<em>打开后按手机系统切换</em></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
     <div class="set-group">
@@ -2098,6 +2126,10 @@ async function onViewClick(e) {
     case 'delete-txn': await deleteTxn(id); break;
     case 'set-budget': await saveBudget(); break;
     case 'set-theme': applyTheme(t.dataset.themePref, true); break;
+    // 打开：回到跟随系统；关闭：把当前解析出的浅色/深色固定下来
+    case 'toggle-auto-theme':
+      applyTheme(themePref() === 'auto' ? resolveTheme('auto') : 'auto', true);
+      break;
     case 'manage-cats': state.subpage = 'cats'; render(); break;
     case 'manage-accts': state.subpage = 'accts'; render(); break;
     case 'manage-catbudgets': state.subpage = 'catbudgets'; render(); break;

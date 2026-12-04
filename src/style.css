@@ -102,6 +102,183 @@ html[data-theme="dark"] {
   --fab-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
 }
 
+/* 星空：深蓝紫底 + 星光金。深色系，所有深色令牌必须完整覆盖，
+   否则未覆盖的令牌会掉回 :root 的浅色值。 */
+html[data-theme="starry"] {
+  color-scheme: dark;
+
+  --brand: #a99cff;
+  --brand-strong: #c4bbff;
+  --brand-soft: #242047;
+  --accent: #f2c46d;
+  --accent-ink: #f2c46d;
+  --accent-soft: #322b45;
+
+  --bg: #0a0d1f;
+  --card: #12162e;
+  --surface: #12162e;
+  --surface-2: #1a1f3d;
+  --raised: #1f2447;
+
+  --text: #e9e9ff;
+  --text-2: #a8a8c8;
+  --text-3: #7d7d9e;
+  --line: #262b4d;
+
+  --income: #55d6a8;
+  --income-bright: #55d6a8;
+  --expense: #e9e9ff;
+  --warn: #f2c46d;
+  --warn-ink: #f2c46d;
+  --warn-soft: #3a2f1a;
+  --danger: #ff7a8a;
+  --danger-soft: #3a1d2a;
+  --info-soft: #16263f;
+  --info-ink: #7fd4ff;
+
+  --on-brand: #0b0d20;
+  --on-danger: #2a0a10;
+  --backdrop: rgba(2, 4, 16, 0.66);
+  --toast-bg: #e9e9ff;
+  --toast-text: #101228;
+  --toast-success: #16806a;
+  --toast-warn: #a26a00;
+  --toast-danger: #c92f4e;
+  --toast-info: #6b6b88;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --fab-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+/* 星光只在最底层背景上点缀，卡片仍是实色，不干扰阅读 */
+html[data-theme="starry"] body {
+  background-image:
+    radial-gradient(circle at 16% 8%, rgba(169, 156, 255, 0.16), transparent 42%),
+    radial-gradient(circle at 86% 2%, rgba(127, 212, 255, 0.1), transparent 38%),
+    radial-gradient(circle at 12% 22%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 32% 12%, rgba(255, 255, 255, 0.45) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 54% 6%, rgba(255, 255, 255, 0.55) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 72% 18%, rgba(255, 255, 255, 0.4) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 90% 26%, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 24% 44%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 66% 38%, rgba(255, 255, 255, 0.4) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 44% 62%, rgba(255, 255, 255, 0.3) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 82% 56%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* 橙黄：暖米底 + 琥珀主色。浅色系，主要覆盖背景、文字、品牌与状态色。 */
+html[data-theme="amber"] {
+  color-scheme: light;
+
+  --brand: #8a4b10;
+  --brand-strong: #6b3908;
+  --brand-soft: #fbe9cd;
+  --accent: #e08a00;
+  --accent-ink: #9a5400;
+  --accent-soft: #fdf0d5;
+
+  --bg: #faf3e6;
+  --card: #fffdf8;
+  --surface: #fffdf8;
+  --surface-2: #f5ead6;
+  --raised: #fffdf8;
+
+  --text: #2b2013;
+  --text-2: #6e5c45;
+  --text-3: #8a7660;
+  --line: #eadcc4;
+
+  --income: #1d7a4f;
+  --income-bright: #0f9d63;
+  --expense: #2b2013;
+  --warn: #d98a00;
+  --warn-ink: #8a4b10;
+  --warn-soft: #fbe9cd;
+  --danger: #c0362c;
+  --danger-soft: #fbe4df;
+  --info-soft: #fdf0d5;
+  --info-ink: #8a5a00;
+
+  --on-brand: #fff8ec;
+  --on-danger: #ffffff;
+  --backdrop: rgba(40, 26, 8, 0.42);
+  --toast-bg: #2b2013;
+  --toast-text: #fff8ec;
+  --toast-success: #0f9d63;
+  --toast-warn: #d98a00;
+  --toast-danger: #e05a4f;
+  --toast-info: #c9b89f;
+
+  --shadow: 0 1px 2px rgba(80, 50, 10, 0.05), 0 8px 24px rgba(80, 50, 10, 0.08);
+  --shadow-soft: 0 1px 2px rgba(80, 50, 10, 0.06);
+  --fab-shadow: 0 8px 22px rgba(122, 74, 18, 0.3);
+}
+
+/* 少女粉：Hello Kitty 品牌色 —— 白 #FFFFFF、黑 #000000、蝴蝶结红 #E31B23、
+   鼻子黄 #F2C200、字标粉 #F5A7C8。主色采用备用矢量版的蝴蝶结红 #CC2229：
+   纯 #E31B23 作为文字色在粉底上只有 4.28，偏浅；#CC2229 是 4.98，正文和
+   按钮都更稳。色卡预览仍展示 #E31B23，保留经典蝴蝶结红的第一印象。 */
+html[data-theme="pink"] {
+  color-scheme: light;
+
+  --brand: #cc2229;
+  --brand-strong: #b31219;
+  --brand-soft: #fde2e5;
+  --accent: #f2c200;
+  --accent-ink: #8a6200;
+  --accent-soft: #fff4cc;
+
+  --bg: #fff0f6;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #fce4ef;
+  --raised: #ffffff;
+
+  --text: #000000;
+  --text-2: #6b5560;
+  --text-3: #87697a;
+  --line: #f3d3e1;
+
+  --income: #157a5a;
+  --income-bright: #0f8f66;
+  --expense: #000000;
+  --warn: #f2c200;
+  --warn-ink: #8a6200;
+  --warn-soft: #fff4cc;
+  --danger: #a30d16;
+  --danger-soft: #fde4e6;
+  --info-soft: #fce8f0;
+  --info-ink: #9c3d62;
+
+  --on-brand: #ffffff;
+  --on-danger: #ffffff;
+  --backdrop: rgba(60, 0, 12, 0.42);
+  --toast-bg: #000000;
+  --toast-text: #ffffff;
+  --toast-success: #1f8a5b;
+  --toast-warn: #f2c200;
+  --toast-danger: #ff5a61;
+  --toast-info: #f5a7c8;
+
+  --shadow: 0 1px 2px rgba(120, 20, 50, 0.05), 0 8px 24px rgba(120, 20, 50, 0.08);
+  --shadow-soft: 0 1px 2px rgba(120, 20, 50, 0.06);
+  --fab-shadow: 0 8px 22px rgba(204, 34, 41, 0.28);
+}
+
+/* 黄色在粉底上做焦点圈、tab 指示条和开关会太浅，这三处改用品牌红；
+   FAB 也从红→黄改成红→深红，避免白色「＋」压在黄端看不清。 */
+html[data-theme="pink"] :where(button, input, select, a, [tabindex]):focus-visible {
+  outline-color: var(--brand);
+}
+html[data-theme="pink"] .tab.is-active::after { background: var(--brand); }
+html[data-theme="pink"] .switch.is-on { background: var(--brand); border-color: var(--brand); }
+html[data-theme="pink"] .fab {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html, body {
@@ -371,13 +548,51 @@ input, select {
   background: var(--raised);
 }
 
-/* 外观：三档主题 */
-.theme-seg { display: flex; background: var(--surface-2); border-radius: 12px; padding: 4px; margin: 12px 0; }
-.theme-btn {
-  flex: 1; padding: 8px 0; border-radius: 9px;
-  color: var(--text-2); font-size: 14px;
+/* 外观：五套皮肤横排色块 + 跟随系统开关 */
+.theme-swatches { display: flex; gap: 4px; padding: 12px 0 6px; }
+.theme-swatch {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 2px 0 6px; border-radius: 12px;
+  color: var(--text-2); font-size: 12px;
 }
-.theme-btn.is-active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+/* 每个色块的预览色写死在 data-theme-pref 上，不随当前主题变化 */
+.theme-swatch[data-theme-pref="light"]  { --sw-bg: #f3f6f8; --sw-card: #ffffff; --sw-brand: #003058; --sw-accent: #19bcc3; }
+.theme-swatch[data-theme-pref="dark"]   { --sw-bg: #0b131c; --sw-card: #121d29; --sw-brand: #19bcc3; --sw-accent: #46d3d9; }
+.theme-swatch[data-theme-pref="starry"] { --sw-bg: #0a0d1f; --sw-card: #12162e; --sw-brand: #a99cff; --sw-accent: #f2c46d; }
+.theme-swatch[data-theme-pref="amber"]  { --sw-bg: #faf3e6; --sw-card: #fffdf8; --sw-brand: #8a4b10; --sw-accent: #e08a00; }
+.theme-swatch[data-theme-pref="pink"]   { --sw-bg: #fff0f6; --sw-card: #ffffff; --sw-brand: #e31b23; --sw-accent: #f2c200; }
+.swatch-chip {
+  position: relative; width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(145deg, var(--sw-bg) 0 46%, var(--sw-card) 46% 100%);
+  border: 1px solid var(--line);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.swatch-chip::before,
+.swatch-chip::after { content: ""; position: absolute; border-radius: 50%; }
+.swatch-chip::before { left: 6px; top: 6px; width: 11px; height: 11px; background: var(--sw-brand); }
+.swatch-chip::after { right: 6px; bottom: 6px; width: 9px; height: 9px; background: var(--sw-accent); }
+.theme-swatch.is-active { color: var(--text); font-weight: 600; }
+.theme-swatch.is-active .swatch-chip {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent-ink);
+}
+.theme-swatch:active .swatch-chip { transform: scale(0.94); }
+
+.theme-auto-row { border-top: 1px solid var(--line); }
+.theme-auto-label { display: flex; flex-direction: column; gap: 2px; }
+.theme-auto-label em { font-style: normal; font-size: 12px; color: var(--text-3); }
+.switch {
+  position: relative; flex: none; width: 44px; height: 26px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--card); box-shadow: var(--shadow-soft);
+  transition: transform var(--dur) var(--ease);
+}
+.switch.is-on { background: var(--accent); border-color: var(--accent); }
+.switch.is-on::after { transform: translateX(18px); }
 
 .primary-btn {
   background: var(--brand); color: var(--on-brand);
