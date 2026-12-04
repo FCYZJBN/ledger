@@ -55,6 +55,53 @@ const state = {
   period: 'thisMonth',
 };
 
+// ---------- 主题 ----------
+// 偏好三档：auto / light / dark。首屏脚本已经先定好 data-theme，
+// 这里负责响应切换、同步浏览器顶栏色，以及在统计页重绘 canvas。
+const THEME_KEY = 'ledger-theme';
+const THEME_META = { light: '#003058', dark: '#0B131C' };
+
+function themePref() {
+  return document.documentElement.dataset.themePref || 'auto';
+}
+
+function resolveTheme(pref) {
+  if (pref === 'dark') return 'dark';
+  if (pref === 'light') return 'light';
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(pref, persist = true) {
+  const theme = resolveTheme(pref);
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.themePref = pref;
+  root.style.colorScheme = theme;
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, pref); } catch { /* 隐私模式下写不了，忽略 */ }
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_META[theme]);
+  updateThemeButtons();
+  // 图表是 canvas，CSS 变量变了不会自己重绘；统计页当场重渲染一次
+  if (state.tab === 'stats') render();
+}
+
+function updateThemeButtons() {
+  const pref = themePref();
+  $$('.theme-btn[data-theme-pref]').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.themePref === pref);
+  });
+}
+
+// 统计页要完整看图表，导入确认页底部有固定操作条 —— 这两处收起悬浮按钮
+function updateFabVisibility() {
+  const fab = $('#fab');
+  if (!fab) return;
+  const hide = state.tab === 'stats' || (state.tab === 'settings' && state.subpage === 'import');
+  fab.classList.toggle('is-hidden', hide);
+}
+
 // ---------- 分类/账户查询 ----------
 function parentsOf(type) {
   let list = categories.filter((c) => !c.parentId);
@@ -193,10 +240,13 @@ function render() {
     if (state.subpage === 'import' && billDraft) syncBillSelects();
   }
   updateTabbar();
+  updateThemeButtons();
 }
 
 function updateTabbar() {
   $$('#tabbar .tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === state.tab));
+  document.body.dataset.tab = state.tab;
+  updateFabVisibility();
 }
 
 function switchTab(tab) {
@@ -530,6 +580,16 @@ function renderSettings() {
 function renderSettingsHome() {
   return `
   <div class="page settings-page">
+    <div class="set-group">
+      <div class="set-title">外观</div>
+      <div class="set-card">
+        <div class="theme-seg" role="group" aria-label="主题">
+          <button class="theme-btn ${themePref() === 'auto' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="auto">跟随系统</button>
+          <button class="theme-btn ${themePref() === 'light' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="light">浅色</button>
+          <button class="theme-btn ${themePref() === 'dark' ? 'is-active' : ''}" data-action="set-theme" data-theme-pref="dark">深色</button>
+        </div>
+      </div>
+    </div>
     <div class="set-group">
       <div class="set-title">预算</div>
       <div class="set-card">
@@ -1834,6 +1894,11 @@ function bindEvents() {
     const p = e.target.closest('.icon-preview');
     if (p) openIconPicker(p.dataset.target, p.dataset.context);
   });
+  // 「跟随系统」时，系统切深浅色要实时响应
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onSystemTheme = () => { if (themePref() === 'auto') applyTheme('auto', false); };
+  if (mq.addEventListener) mq.addEventListener('change', onSystemTheme);
+  else if (mq.addListener) mq.addListener(onSystemTheme);
 }
 
 function onCatAreaClick(e) {
@@ -1880,6 +1945,7 @@ async function onViewClick(e) {
     case 'copy-txn': copyTxn(id); break;
     case 'delete-txn': await deleteTxn(id); break;
     case 'set-budget': await saveBudget(); break;
+    case 'set-theme': applyTheme(t.dataset.themePref, true); break;
     case 'manage-cats': state.subpage = 'cats'; render(); break;
     case 'manage-accts': state.subpage = 'accts'; render(); break;
     case 'manage-catbudgets': state.subpage = 'catbudgets'; render(); break;
@@ -1936,6 +2002,8 @@ async function init() {
   buildImportInput();
   buildBillInput();
   bindEvents();
+  // 首屏脚本已经定过主题；这里再同步一次 color-scheme 与顶栏色，兼容脚本被禁用的极端情况
+  applyTheme(themePref(), false);
   await ensureSeeded();
   await loadData();
   render();

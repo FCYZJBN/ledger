@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import { WECHAT_XLSX, ALIPAY_CSV_GBK, ALIPAY_BAD_TOTAL_CSV_GBK, ABC_PDF_B64, ABC_PDF_BAD_B64 } from './sample-bills.mjs';
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const URL = process.env.SMOKE_URL || 'http://localhost:8001/';
+const URL = process.env.SMOKE_URL || 'http://localhost:8000/';
 const PORT = 9333;
 const PROFILE = 'C:/Users/FCYZJBN/AppData/Local/Temp/ledger-chrome-' + Date.now();
 
@@ -999,6 +999,80 @@ async function main() {
   const cmapRes = await readReview();
   results.push(['账单·农行字符映射表总量有上限',
     cmapRes.errShown && !cmapRes.onReview && cmapRes.errText.includes('262144'), cmapRes]);
+
+  // ============ 主题 / 视觉基础 ============
+  // 主题切换要钉住三件事：偏好写盘、DOM 属性真的变了、重载后还在。
+  // 只断言「点了按钮」不够 —— 颜色没应用或 localStorage 没写都会看起来成功。
+  await evalJs(`document.querySelector('[data-action="back-settings"]')?.click()`);
+  await sleep(300);
+
+  const themeDefault = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    buttons: document.querySelectorAll('.theme-btn[data-theme-pref]').length,
+  })`));
+  results.push(['主题·默认跟随系统',
+    themeDefault.pref === 'auto' && themeDefault.theme === 'light' && themeDefault.buttons === 3,
+    themeDefault]);
+
+  await evalJs(`document.querySelector('[data-theme-pref="dark"]').click()`);
+  await sleep(300);
+  const themeDark = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    stored: localStorage.getItem('ledger-theme'),
+    card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim().toLowerCase(),
+    meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
+    active: document.querySelector('.theme-btn.is-active')?.dataset.themePref || '',
+  })`));
+  results.push(['主题·切换深色并写盘',
+    themeDark.pref === 'dark' && themeDark.theme === 'dark'
+    && themeDark.stored === 'dark' && themeDark.card === '#121d29'
+    && themeDark.meta === '#0b131c' && themeDark.active === 'dark',
+    themeDark]);
+
+  await send('Page.reload');
+  await sleep(2600);
+  const themeReload = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    stored: localStorage.getItem('ledger-theme'),
+  })`));
+  results.push(['主题·重载后保持深色',
+    themeReload.pref === 'dark' && themeReload.theme === 'dark' && themeReload.stored === 'dark',
+    themeReload]);
+
+  await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'settings').click()`);
+  await sleep(300);
+  await evalJs(`document.querySelector('[data-theme-pref="auto"]').click()`);
+  await sleep(300);
+  const themeAuto = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    stored: localStorage.getItem('ledger-theme'),
+    meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
+  })`));
+  results.push(['主题·恢复跟随系统',
+    themeAuto.pref === 'auto' && themeAuto.theme === 'light'
+    && themeAuto.stored === 'auto' && themeAuto.meta === '#003058',
+    themeAuto]);
+
+  // FAB 在统计页必须收起，否则会压住柱状图的 x 轴；回到首页要恢复
+  await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'stats').click()`);
+  await sleep(500);
+  const fabStats = JSON.parse(await evalJs(`JSON.stringify({
+    hidden: document.querySelector('#fab').classList.contains('is-hidden'),
+    pe: getComputedStyle(document.querySelector('#fab')).pointerEvents,
+  })`));
+  await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'home').click()`);
+  await sleep(300);
+  const fabHome = JSON.parse(await evalJs(`JSON.stringify({
+    hidden: document.querySelector('#fab').classList.contains('is-hidden'),
+    pe: getComputedStyle(document.querySelector('#fab')).pointerEvents,
+  })`));
+  results.push(['视觉·统计页收起悬浮按钮',
+    fabStats.hidden && fabStats.pe === 'none' && !fabHome.hidden && fabHome.pe !== 'none',
+    { fabStats, fabHome }]);
 
   // ============ Service Worker / 离线 ============
   // 这两项必须放最后：断网用例会导航重载页面，前面用过的一切页内状态都会没。

@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const URL = 'http://localhost:8001/';
+const URL = process.env.SHOT_URL || 'http://localhost:8000/';
 const PORT = 9335;
 const PROFILE = 'C:/Users/FCYZJBN/AppData/Local/Temp/ledger-shot-' + Date.now();
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screenshots');
@@ -156,6 +156,15 @@ async function main() {
   await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'stats').click()`);
   await sleep(1200);
   await shot('04-stats');
+
+  // 深色主题预览：写偏好后重载，顺便验证首屏脚本不会闪白
+  await evalJs(`localStorage.setItem('ledger-theme', 'dark')`);
+  await send('Page.reload');
+  await sleep(2600);
+  await shot('05-home-dark');
+  await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'stats').click()`);
+  await sleep(1200);
+  await shot('06-stats-dark');
 
   console.log('✅ 截图完成 ->', OUT);
   ws.close();

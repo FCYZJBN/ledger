@@ -3,10 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#003058" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>记账本</title>
+
+  <!-- 主题必须在首屏绘制前定下来，否则会先白后黑闪一下。
+       这段同步脚本尽量小，只做三件事：读偏好、定 data-theme、同步浏览器顶栏色。 -->
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem('ledger-theme') || 'auto';
+        var dark = pref === 'dark' ||
+          (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.dataset.theme = dark ? 'dark' : 'light';
+        root.dataset.themePref = pref;
+        root.style.colorScheme = dark ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0B131C' : '#003058');
+      } catch (e) { /* 隐私模式下 localStorage 可能不可用，按默认浅色走 */ }
+    })();
+  </script>
+
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -21,16 +41,44 @@
 
     <nav id="tabbar" class="tabbar">
       <button class="tab is-active" data-tab="home">
-        <span class="tab-ico">🏠</span><span class="tab-label">首页</span>
+        <span class="tab-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 10.2 12 3.5l8.5 6.7" />
+            <path d="M5.5 9.3V20h13V9.3" />
+            <path d="M9.5 20v-5.2h5V20" />
+          </svg>
+        </span>
+        <span class="tab-label">首页</span>
       </button>
       <button class="tab" data-tab="list">
-        <span class="tab-ico">📋</span><span class="tab-label">明细</span>
+        <span class="tab-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="3.5" width="14" height="17" rx="2" />
+            <path d="M9 8h6M9 12h6M9 16h4" />
+          </svg>
+        </span>
+        <span class="tab-label">明细</span>
       </button>
       <button class="tab" data-tab="stats">
-        <span class="tab-ico">📊</span><span class="tab-label">统计</span>
+        <span class="tab-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20h16" />
+            <rect x="6" y="11" width="3" height="6" rx="1" />
+            <rect x="10.5" y="7" width="3" height="10" rx="1" />
+            <rect x="15" y="13" width="3" height="4" rx="1" />
+          </svg>
+        </span>
+        <span class="tab-label">统计</span>
       </button>
       <button class="tab" data-tab="settings">
-        <span class="tab-ico">⚙️</span><span class="tab-label">设置</span>
+        <span class="tab-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+            <circle cx="15" cy="7" r="2" />
+            <circle cx="9" cy="17" r="2" />
+          </svg>
+        </span>
+        <span class="tab-label">设置</span>
       </button>
     </nav>
   </div>
@@ -88,7 +136,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script type="module" src="src/app.js"></script>
 </body>
