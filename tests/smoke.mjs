@@ -157,7 +157,7 @@ async function main() {
   const about = JSON.parse(await evalJs(`JSON.stringify({
     hasHero: !!document.querySelector('.about-hero'),
     hasTitle: document.querySelector('#view').textContent.includes('使用帮助'),
-    version: document.querySelector('#view').textContent.includes('v1.12.0'),
+    version: document.querySelector('#view').textContent.includes('v1.13.0'),
     backBtn: !!document.querySelector('[data-action="back-settings"]'),
   })`));
   results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.version && about.backBtn, about]);
@@ -1057,20 +1057,45 @@ async function main() {
   await evalJs(`document.querySelector('[data-action="back-settings"]')?.click()`);
   await sleep(300);
 
+  // 设置首页只留入口行：显示当前解析出的皮肤名，色卡不在这一层
+  const themeEntry = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    entryName: document.querySelector('[data-theme-entry-name]')?.textContent || '',
+    hasEntry: !!document.querySelector('.theme-entry-row'),
+    cards: document.querySelectorAll('.theme-card[data-theme-pref]').length,
+  })`));
+  results.push(['主题·设置入口显示当前皮肤',
+    themeEntry.pref === 'auto' && themeEntry.theme === 'light'
+    && themeEntry.hasEntry && themeEntry.entryName === '浅色' && themeEntry.cards === 0,
+    themeEntry]);
+
+  // 进入独立的主题页
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
+  await sleep(300);
   const themeDefault = JSON.parse(await evalJs(`JSON.stringify({
     pref: document.documentElement.dataset.themePref,
     theme: document.documentElement.dataset.theme,
-    swatches: document.querySelectorAll('.theme-swatch[data-theme-pref]').length,
+    cards: document.querySelectorAll('.theme-card[data-theme-pref]').length,
     auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
-    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
+    active: document.querySelector('.theme-card.is-active')?.dataset.themePref || '',
   })`));
-  results.push(['主题·默认跟随系统',
+  results.push(['主题·主题页默认跟随系统',
     themeDefault.pref === 'auto' && themeDefault.theme === 'light'
-    && themeDefault.swatches === 5 && themeDefault.auto === 'true'
+    && themeDefault.cards === 8 && themeDefault.auto === 'true'
     && themeDefault.active === 'light',
     themeDefault]);
 
-  await evalJs(`document.querySelector('.theme-swatch[data-theme-pref="dark"]').click()`);
+  // 两列布局 + 主题页收起 FAB（否则会压住最后一排色卡）
+  const themeLayout = JSON.parse(await evalJs(`JSON.stringify({
+    columns: getComputedStyle(document.querySelector('.theme-grid')).gridTemplateColumns.split(' ').length,
+    fabHidden: document.querySelector('#fab').classList.contains('is-hidden'),
+  })`));
+  results.push(['主题页·两列色卡且收起悬浮按钮',
+    themeLayout.columns === 2 && themeLayout.fabHidden === true,
+    themeLayout]);
+
+  await evalJs(`document.querySelector('.theme-card[data-theme-pref="dark"]').click()`);
   await sleep(300);
   const themeDark = JSON.parse(await evalJs(`JSON.stringify({
     pref: document.documentElement.dataset.themePref,
@@ -1078,7 +1103,7 @@ async function main() {
     stored: localStorage.getItem('ledger-theme'),
     card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim().toLowerCase(),
     meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
-    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
+    active: document.querySelector('.theme-card.is-active')?.dataset.themePref || '',
     auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
   })`));
   results.push(['主题·切换深色并写盘',
@@ -1099,20 +1124,25 @@ async function main() {
     themeReload.pref === 'dark' && themeReload.theme === 'dark' && themeReload.stored === 'dark',
     themeReload]);
 
-  // 五套皮肤逐一启用，断言「令牌真的变了」而不是只有按钮高亮。
+  // 八套皮肤逐一启用，断言「令牌真的变了」而不是只有按钮高亮。
   // 期望值同时钉住卡片色、品牌色、color-scheme 与顶栏色。
   await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'settings').click()`);
+  await sleep(300);
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
   await sleep(300);
   const themeSkins = JSON.parse(await evalJs(`(function () {
     const want = {
       light:  { card: '#ffffff', brand: '#003058', scheme: 'light', meta: '#003058' },
-      dark:   { card: '#121d29', brand: '#19bcc3', scheme: 'dark',  meta: '#0b131c' },
-      starry: { card: '#12162e', brand: '#a99cff', scheme: 'dark',  meta: '#0b0e1f' },
       amber:  { card: '#fffdf8', brand: '#8a4b10', scheme: 'light', meta: '#8a4b10' },
-      pink:   { card: '#ffffff', brand: '#cc2229', scheme: 'light', meta: '#cc2229' }
+      sky:    { card: '#ffffff', brand: '#146c94', scheme: 'light', meta: '#146c94' },
+      grape:  { card: '#ffffff', brand: '#5b3d8f', scheme: 'light', meta: '#5b3d8f' },
+      pink:   { card: '#ffffff', brand: '#cc2229', scheme: 'light', meta: '#cc2229' },
+      barbie: { card: '#ffffff', brand: '#d01578', scheme: 'light', meta: '#d01578' },
+      dark:   { card: '#121d29', brand: '#19bcc3', scheme: 'dark',  meta: '#0b131c' },
+      starry: { card: '#12162e', brand: '#a99cff', scheme: 'dark',  meta: '#0b0e1f' }
     };
     const out = {};
-    document.querySelectorAll('.theme-swatch[data-theme-pref]').forEach((b) => {
+    document.querySelectorAll('.theme-card[data-theme-pref]').forEach((b) => {
       b.click();
       const cs = getComputedStyle(document.documentElement);
       out[b.dataset.themePref] = {
@@ -1122,7 +1152,7 @@ async function main() {
         scheme: document.documentElement.style.colorScheme,
         stored: localStorage.getItem('ledger-theme'),
         meta: (document.querySelector('meta[name="theme-color"]') || {}).content?.toLowerCase() || '',
-        active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || ''
+        active: document.querySelector('.theme-card.is-active')?.dataset.themePref || ''
       };
     });
     return JSON.stringify({ want, out });
@@ -1132,7 +1162,7 @@ async function main() {
     return got.theme === id && got.card === w.card && got.brand === w.brand
       && got.scheme === w.scheme && got.stored === id && got.meta === w.meta && got.active === id;
   });
-  results.push(['主题·五套皮肤令牌齐全', skinsOk, themeSkins]);
+  results.push(['主题·八套皮肤令牌齐全', skinsOk, themeSkins]);
 
   // 首屏脚本也要认识新皮肤，否则重载后会先闪回默认色
   await evalJs(`localStorage.setItem('ledger-theme', 'starry')`);
@@ -1151,7 +1181,26 @@ async function main() {
     && themeFirstPaint.card === '#12162e',
     themeFirstPaint]);
 
+  // 新增的浅色皮肤也要被首屏脚本认识：只认识旧 id 会悄悄退回浅色
+  await evalJs(`localStorage.setItem('ledger-theme', 'barbie')`);
+  await send('Page.reload');
+  await sleep(2600);
+  const themeNewFirstPaint = JSON.parse(await evalJs(`JSON.stringify({
+    pref: document.documentElement.dataset.themePref,
+    theme: document.documentElement.dataset.theme,
+    scheme: document.documentElement.style.colorScheme,
+    meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
+    card: getComputedStyle(document.documentElement).getPropertyValue('--card').trim().toLowerCase(),
+  })`));
+  results.push(['主题·芭比粉重载无闪回',
+    themeNewFirstPaint.pref === 'barbie' && themeNewFirstPaint.theme === 'barbie'
+    && themeNewFirstPaint.scheme === 'light' && themeNewFirstPaint.meta === '#d01578'
+    && themeNewFirstPaint.card === '#ffffff',
+    themeNewFirstPaint]);
+
   await evalJs(`[...document.querySelectorAll('.tab')].find((b) => b.dataset.tab === 'settings').click()`);
+  await sleep(300);
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
   await sleep(300);
   await evalJs(`document.querySelector('.theme-auto-row').click()`);
   await sleep(300);
@@ -1161,7 +1210,7 @@ async function main() {
     stored: localStorage.getItem('ledger-theme'),
     meta: (document.querySelector('meta[name="theme-color"]')||{}).content?.toLowerCase() || '',
     auto: document.querySelector('.theme-auto-row')?.getAttribute('aria-checked'),
-    active: document.querySelector('.theme-swatch.is-active')?.dataset.themePref || '',
+    active: document.querySelector('.theme-card.is-active')?.dataset.themePref || '',
   })`));
   results.push(['主题·恢复跟随系统',
     themeAuto.pref === 'auto' && themeAuto.theme === 'light'

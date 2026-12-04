@@ -166,7 +166,7 @@ async function main() {
   await sleep(1200);
   await shot('06-stats-dark');
 
-  // 浅色设置页：展示五套皮肤色卡与「跟随系统」开关
+  // 浅色设置页：外观组只剩「主题」入口行
   await evalJs(`localStorage.setItem('ledger-theme', 'light')`);
   await send('Page.reload');
   await sleep(2600);
@@ -174,7 +174,14 @@ async function main() {
   await sleep(500);
   await shot('07-settings');
 
-  // 三套新皮肤的首页预览
+  // 主题页：两列色卡 + 跟随系统开关
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
+  await sleep(500);
+  await shot('12-theme-light');
+  await evalJs(`document.querySelector('[data-action="back-settings"]').click()`);
+  await sleep(300);
+
+  // 三套旧皮肤的首页预览
   for (const [file, id] of [['08-home-starry', 'starry'], ['09-home-amber', 'amber'], ['10-home-pink', 'pink']]) {
     await evalJs(`localStorage.setItem('ledger-theme', '${id}')`);
     await send('Page.reload');
@@ -182,10 +189,21 @@ async function main() {
     await shot(file);
   }
 
-  // 少女粉下的设置页：验证色卡选中圈与开关配色跟着皮肤走
+  // 少女粉下的设置页 + 主题页：验证入口小色点与色卡选中圈跟着皮肤走
   await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'settings').click()`);
   await sleep(500);
   await shot('11-settings-pink');
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
+  await sleep(500);
+  await shot('13-theme-pink');
+
+  // 三套新皮肤的首页预览
+  for (const [file, id] of [['14-home-sky', 'sky'], ['15-home-grape', 'grape'], ['16-home-barbie', 'barbie']]) {
+    await evalJs(`localStorage.setItem('ledger-theme', '${id}')`);
+    await send('Page.reload');
+    await sleep(2600);
+    await shot(file);
+  }
 
   console.log('✅ 截图完成 ->', OUT);
   ws.close();

@@ -10,7 +10,7 @@ import {
 
 // 应用版本：关于页与导出备份共用这一处，别再手写第二份。
 // 语义化版本：patch = 修复/小调整，minor = 新功能，major = 重大新功能或不兼容变化。
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 
 // ---------- DOM 工具 ----------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -41,7 +41,7 @@ let billLoading = false;
 // ---------- 状态 ----------
 const state = {
   tab: 'home',
-  subpage: null, // settings 下的子页：null | 'cats' | 'accts' | 'catbudgets' | 'about' | 'import'
+  subpage: null, // settings 下的子页：null | 'cats' | 'accts' | 'catbudgets' | 'about' | 'import' | 'themes'
   // 记账弹层
   editingId: null,
   sheetType: 'expense',
@@ -60,16 +60,27 @@ const state = {
 };
 
 // ---------- 主题 ----------
-// 五套皮肤：light / dark / starry / amber / pink；另有 auto —— 跟随系统，
-// 只在浅色与深色之间切。首屏脚本已经先定好 data-theme，这里负责响应切换、
-// 同步浏览器顶栏色，以及在统计页重绘 canvas。
+// 八套皮肤；另有 auto —— 跟随系统，只在浅色与深色之间切。
+// 首屏脚本已经先定好 data-theme，这里负责响应切换、同步浏览器顶栏色，
+// 以及在统计页重绘 canvas。
+//
+// THEMES 是唯一的主题目录：设置入口、主题页色卡和冒烟校验都从它生成。
+// 顺序就是色卡顺序 —— 浅色系在前，深色系（dark / starry）排在最后。
+// meta 是浏览器顶栏色，必须与 index.html 首屏脚本里的 META 一致。
 const THEME_KEY = 'ledger-theme';
-const THEME_NAMES = { light: '浅色', dark: '深色', starry: '星空', amber: '橙黄', pink: '少女粉' };
-const THEME_META = {
-  light: '#003058', dark: '#0B131C', starry: '#0B0E1F', amber: '#8A4B10', pink: '#CC2229',
-};
-// 决定 color-scheme 的只有「深底浅字」这两套；橙黄/少女粉是浅底深字
-const DARK_THEMES = new Set(['dark', 'starry']);
+const THEMES = [
+  { id: 'light', name: '浅色', meta: '#003058', dark: false },
+  { id: 'amber', name: '橙黄', meta: '#8A4B10', dark: false },
+  { id: 'sky', name: '天空蓝', meta: '#146C94', dark: false },
+  { id: 'grape', name: '葡萄紫', meta: '#5B3D8F', dark: false },
+  { id: 'pink', name: '少女粉', meta: '#CC2229', dark: false },
+  { id: 'barbie', name: '芭比粉', meta: '#D01578', dark: false },
+  { id: 'dark', name: '深色', meta: '#0B131C', dark: true },
+  { id: 'starry', name: '星空', meta: '#0B0E1F', dark: true },
+];
+const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+// 决定 color-scheme 的只有「深底浅字」这几套；浅色系是浅底深字
+const DARK_THEMES = new Set(THEMES.filter((t) => t.dark).map((t) => t.id));
 
 function themePref() {
   return document.documentElement.dataset.themePref || 'auto';
@@ -79,11 +90,11 @@ function resolveTheme(pref) {
   if (pref === 'auto') {
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  return THEME_NAMES[pref] ? pref : 'light';
+  return THEME_BY_ID[pref] ? pref : 'light';
 }
 
 function applyTheme(pref, persist = true) {
-  if (pref !== 'auto' && !THEME_NAMES[pref]) pref = 'auto';
+  if (pref !== 'auto' && !THEME_BY_ID[pref]) pref = 'auto';
   const theme = resolveTheme(pref);
   const root = document.documentElement;
   root.dataset.theme = theme;
@@ -93,7 +104,7 @@ function applyTheme(pref, persist = true) {
     try { localStorage.setItem(THEME_KEY, pref); } catch { /* 隐私模式下写不了，忽略 */ }
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_META[theme]);
+  if (meta) meta.setAttribute('content', (THEME_BY_ID[theme] || THEME_BY_ID.light).meta);
   updateThemeButtons();
   // 图表是 canvas，CSS 变量变了不会自己重绘；统计页当场重渲染一次
   if (state.tab === 'stats') render();
@@ -103,11 +114,18 @@ function updateThemeButtons() {
   const pref = themePref();
   // 跟随系统时，高亮的是系统当前解析出的浅色/深色，而不是某一套彩色皮肤
   const active = resolveTheme(pref);
-  $$('.theme-swatch[data-theme-pref]').forEach((b) => {
+  $$('.theme-card[data-theme-pref]').forEach((b) => {
     const on = b.dataset.themePref === active;
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  // 设置首页的入口行：名称和小色点跟着当前解析出的皮肤走
+  const entry = $('.theme-entry-row');
+  if (entry) {
+    entry.dataset.swatch = active;
+    const name = $('[data-theme-entry-name]', entry);
+    if (name) name.textContent = (THEME_BY_ID[active] || THEME_BY_ID.light).name;
+  }
   const auto = $('.theme-auto-row');
   if (auto) {
     const on = pref === 'auto';
@@ -116,15 +134,17 @@ function updateThemeButtons() {
     const knob = auto.querySelector('.switch');
     if (knob) knob.classList.toggle('is-on', on);
     const hint = auto.querySelector('em');
-    if (hint) hint.textContent = on ? `当前：${THEME_NAMES[active]}` : '打开后按手机系统切换';
+    if (hint) hint.textContent = on ? `当前：${(THEME_BY_ID[active] || THEME_BY_ID.light).name}` : '打开后按手机系统切换';
   }
 }
 
-// 统计页要完整看图表，导入确认页底部有固定操作条 —— 这两处收起悬浮按钮
+// 统计页要完整看图表，导入确认页底部有固定操作条，主题页要完整露出最后一排色卡
+// —— 这几处收起悬浮按钮。
 function updateFabVisibility() {
   const fab = $('#fab');
   if (!fab) return;
-  const hide = state.tab === 'stats' || (state.tab === 'settings' && state.subpage === 'import');
+  const hide = state.tab === 'stats'
+    || (state.tab === 'settings' && (state.subpage === 'import' || state.subpage === 'themes'));
   fab.classList.toggle('is-hidden', hide);
 }
 
@@ -622,9 +642,46 @@ function renderSettings() {
   if (state.subpage === 'cats') return renderCategoryManager();
   if (state.subpage === 'accts') return renderAccountManager();
   if (state.subpage === 'catbudgets') return renderCategoryBudgetManager();
+  if (state.subpage === 'themes') return renderThemePicker();
   if (state.subpage === 'about') return renderAbout();
   if (state.subpage === 'import') return renderImportPage();
   return renderSettingsHome();
+}
+
+// 主题页：跟随系统开关 + 两列色卡。每张卡是迷你记账界面，
+// 预览色写死在 [data-swatch=…] 上，不随当前皮肤变化。
+function renderThemePicker() {
+  const pref = themePref();
+  const autoOn = pref === 'auto';
+  const active = resolveTheme(pref);
+  return `
+  <div class="page theme-page">
+    <div class="page-head"><button class="link-btn" data-action="back-settings">‹ 返回</button><span class="page-title">主题</span></div>
+    <div class="set-card theme-auto-card">
+      <button class="set-row theme-auto-row" data-action="toggle-auto-theme" role="switch" aria-checked="${autoOn}">
+        <span class="theme-auto-label">跟随系统<em>${autoOn ? `当前：${(THEME_BY_ID[active] || THEME_BY_ID.light).name}` : '打开后按手机系统切换'}</em></span>
+        <span class="switch${autoOn ? ' is-on' : ''}" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="theme-grid" role="group" aria-label="主题">
+      ${THEMES.map((t) => `
+      <button class="theme-card${t.dark ? ' is-dark' : ''}${active === t.id ? ' is-active' : ''}"
+        data-action="set-theme" data-theme-pref="${t.id}" data-swatch="${t.id}"
+        aria-pressed="${active === t.id}" aria-label="${t.name}">
+        <span class="theme-card-preview" aria-hidden="true">
+          <span class="tp-window">
+            <span class="tp-row"><span class="tp-bar"></span><span class="tp-amount"></span></span>
+            <span class="tp-bar tp-bar-2"></span>
+            <span class="tp-row tp-row-2"><span class="tp-pill"></span><span class="tp-dot"></span></span>
+          </span>
+        </span>
+        <span class="theme-card-foot">
+          <span class="theme-card-name">${t.name}</span>
+          <span class="theme-card-check" aria-hidden="true">✓</span>
+        </span>
+      </button>`).join('')}
+    </div>
+  </div>`;
 }
 
 function renderSettingsHome() {
@@ -633,16 +690,13 @@ function renderSettingsHome() {
     <div class="set-group">
       <div class="set-title">外观</div>
       <div class="set-card">
-        <div class="theme-swatches" role="group" aria-label="主题">
-          ${Object.entries(THEME_NAMES).map(([id, name]) => `
-          <button class="theme-swatch" data-action="set-theme" data-theme-pref="${id}" aria-pressed="false">
-            <span class="swatch-chip" aria-hidden="true"></span>
-            <span>${name}</span>
-          </button>`).join('')}
-        </div>
-        <button class="set-row theme-auto-row" data-action="toggle-auto-theme" role="switch" aria-checked="false">
-          <span class="theme-auto-label">跟随系统<em>打开后按手机系统切换</em></span>
-          <span class="switch" aria-hidden="true"></span>
+        <button class="set-row arrow theme-entry-row" data-action="open-themes" data-swatch="${resolveTheme(themePref())}">
+          <span class="theme-entry-label"><span aria-hidden="true">🎨</span>主题</span>
+          <span class="theme-entry-right">
+            <span class="theme-entry-name" data-theme-entry-name>${(THEME_BY_ID[resolveTheme(themePref())] || THEME_BY_ID.light).name}</span>
+            <span class="theme-mini" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span>›</span>
+          </span>
         </button>
       </div>
     </div>
@@ -2130,6 +2184,7 @@ async function onViewClick(e) {
     case 'toggle-auto-theme':
       applyTheme(themePref() === 'auto' ? resolveTheme('auto') : 'auto', true);
       break;
+    case 'open-themes': state.subpage = 'themes'; render(); break;
     case 'manage-cats': state.subpage = 'cats'; render(); break;
     case 'manage-accts': state.subpage = 'accts'; render(); break;
     case 'manage-catbudgets': state.subpage = 'catbudgets'; render(); break;

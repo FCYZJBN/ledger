@@ -11,13 +11,14 @@
 
   <!-- 主题必须在首屏绘制前定下来，否则会先白后黑闪一下。
        这段同步脚本尽量小，只做三件事：读偏好、定 data-theme、同步浏览器顶栏色。
-       五套皮肤的 id 与 src/style.css / src/app.js 必须一致。 -->
+       八套皮肤的 id 与 src/style.css / src/app.js 必须一致。 -->
   <script>
     (function () {
       try {
         var META = {
-          light: '#003058', dark: '#0B131C', starry: '#0B0E1F',
-          amber: '#8A4B10', pink: '#CC2229'
+          light: '#003058', amber: '#8A4B10', sky: '#146C94',
+          grape: '#5B3D8F', pink: '#CC2229', barbie: '#D01578',
+          dark: '#0B131C', starry: '#0B0E1F'
         };
         var DARK = { dark: 1, starry: 1 };
         var stored = localStorage.getItem('ledger-theme') || 'auto';

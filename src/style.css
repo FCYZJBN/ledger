@@ -268,14 +268,169 @@ html[data-theme="pink"] {
   --fab-shadow: 0 8px 22px rgba(204, 34, 41, 0.28);
 }
 
-/* 黄色在粉底上做焦点圈、tab 指示条和开关会太浅，这三处改用品牌红；
-   FAB 也从红→黄改成红→深红，避免白色「＋」压在黄端看不清。 */
-html[data-theme="pink"] :where(button, input, select, a, [tabindex]):focus-visible {
+/* 天空蓝：浅海蓝底 + 深海洋蓝主色 + 阳光黄点缀。浅色系。 */
+html[data-theme="sky"] {
+  color-scheme: light;
+
+  --brand: #146c94;
+  --brand-strong: #0d5170;
+  --brand-soft: #dbeef8;
+  --accent: #f2a93b;
+  --accent-ink: #9a5b00;
+  --accent-soft: #fdf1dc;
+
+  --bg: #eaf4fb;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #dcebf6;
+  --raised: #ffffff;
+
+  --text: #0e2433;
+  --text-2: #4f6579;
+  --text-3: #6d8194;
+  --line: #d2e3ef;
+
+  --income: #177a55;
+  --income-bright: #0f9d63;
+  --expense: #0e2433;
+  --warn: #d98a00;
+  --warn-ink: #8a5a00;
+  --warn-soft: #fdf1dc;
+  --danger: #c0362c;
+  --danger-soft: #fbe4df;
+  --info-soft: #dceff8;
+  --info-ink: #146c94;
+
+  --on-brand: #f5fbff;
+  --on-danger: #ffffff;
+  --backdrop: rgba(6, 24, 38, 0.42);
+  --toast-bg: #0e2433;
+  --toast-text: #eef7fd;
+  --toast-success: #0f9d63;
+  --toast-warn: #d98a00;
+  --toast-danger: #e05a4f;
+  --toast-info: #a8c3d5;
+
+  --shadow: 0 1px 2px rgba(10, 40, 60, 0.05), 0 8px 24px rgba(10, 40, 60, 0.08);
+  --shadow-soft: 0 1px 2px rgba(10, 40, 60, 0.06);
+  --fab-shadow: 0 8px 22px rgba(20, 108, 148, 0.3);
+}
+
+/* 葡萄紫：淡紫底 + 深紫主色 + 琥珀金点缀。浅色系。 */
+html[data-theme="grape"] {
+  color-scheme: light;
+
+  --brand: #5b3d8f;
+  --brand-strong: #452c70;
+  --brand-soft: #ece2f8;
+  --accent: #d9a441;
+  --accent-ink: #8a5a00;
+  --accent-soft: #fbf0d5;
+
+  --bg: #f5f1fa;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ece3f6;
+  --raised: #ffffff;
+
+  --text: #241a33;
+  --text-2: #615473;
+  --text-3: #7c6f8d;
+  --line: #e1d6ef;
+
+  --income: #17794a;
+  --income-bright: #0f9d63;
+  --expense: #241a33;
+  --warn: #d98a00;
+  --warn-ink: #8a5a00;
+  --warn-soft: #fbf0d5;
+  --danger: #c0362c;
+  --danger-soft: #fbe4df;
+  --info-soft: #ede5f9;
+  --info-ink: #5b3d8f;
+
+  --on-brand: #fbf7ff;
+  --on-danger: #ffffff;
+  --backdrop: rgba(28, 16, 44, 0.42);
+  --toast-bg: #241a33;
+  --toast-text: #f6f1fc;
+  --toast-success: #0f9d63;
+  --toast-warn: #d98a00;
+  --toast-danger: #e05a4f;
+  --toast-info: #b7a9c6;
+
+  --shadow: 0 1px 2px rgba(50, 20, 80, 0.05), 0 8px 24px rgba(50, 20, 80, 0.08);
+  --shadow-soft: 0 1px 2px rgba(50, 20, 80, 0.06);
+  --fab-shadow: 0 8px 22px rgba(91, 61, 143, 0.3);
+}
+
+/* 芭比粉：热粉底 + 芭比粉主色 + 紫罗兰点缀。浅色系，和「少女粉」的
+   白底红字明确区分。主色 #D01578：在粉底上 4.69、白字压色块 5.17，
+   都比经典芭比粉 #E0218A 深一档，正文和按钮才稳过 AA。 */
+html[data-theme="barbie"] {
+  color-scheme: light;
+
+  --brand: #d01578;
+  --brand-strong: #b00f66;
+  --brand-soft: #fce1ef;
+  --accent: #a64fc9;
+  --accent-ink: #6e2b8a;
+  --accent-soft: #f3e3fa;
+
+  --bg: #fff0f7;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #fce0ee;
+  --raised: #ffffff;
+
+  --text: #2a0f1e;
+  --text-2: #6b4a5c;
+  --text-3: #8a6c7c;
+  --line: #f6cfe3;
+
+  --income: #157a5a;
+  --income-bright: #0f8f66;
+  --expense: #2a0f1e;
+  --warn: #d98a00;
+  --warn-ink: #8a5a00;
+  --warn-soft: #fdf1dc;
+  --danger: #b3152d;
+  --danger-soft: #fde4e8;
+  --info-soft: #f3e3fa;
+  --info-ink: #6e2b8a;
+
+  --on-brand: #ffffff;
+  --on-danger: #ffffff;
+  --backdrop: rgba(60, 0, 28, 0.42);
+  --toast-bg: #2a0f1e;
+  --toast-text: #fff2f8;
+  --toast-success: #1f8a5b;
+  --toast-warn: #d98a00;
+  --toast-danger: #ff5a61;
+  --toast-info: #d4a9bf;
+
+  --shadow: 0 1px 2px rgba(120, 20, 70, 0.05), 0 8px 24px rgba(120, 20, 70, 0.08);
+  --shadow-soft: 0 1px 2px rgba(120, 20, 70, 0.06);
+  --fab-shadow: 0 8px 22px rgba(208, 21, 120, 0.28);
+}
+
+/* 点缀色偏浅（少女粉的黄、天空蓝的阳光黄、葡萄紫的琥珀金）时，焦点圈、
+   tab 指示条、开关和 FAB 改用品牌主色；否则白底上的黄/金几乎看不见，
+   白色「＋」压在黄端也读不出来。 */
+html[data-theme="pink"] :where(button, input, select, a, [tabindex]):focus-visible,
+html[data-theme="sky"] :where(button, input, select, a, [tabindex]):focus-visible,
+html[data-theme="grape"] :where(button, input, select, a, [tabindex]):focus-visible {
   outline-color: var(--brand);
 }
-html[data-theme="pink"] .tab.is-active::after { background: var(--brand); }
-html[data-theme="pink"] .switch.is-on { background: var(--brand); border-color: var(--brand); }
-html[data-theme="pink"] .fab {
+html[data-theme="pink"] .tab.is-active::before,
+html[data-theme="sky"] .tab.is-active::before,
+html[data-theme="grape"] .tab.is-active::before { background: var(--brand); }
+html[data-theme="pink"] .switch.is-on,
+html[data-theme="sky"] .switch.is-on,
+html[data-theme="grape"] .switch.is-on { background: var(--brand); border-color: var(--brand); }
+html[data-theme="pink"] .fab,
+html[data-theme="sky"] .fab,
+html[data-theme="grape"] .fab {
   background: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
 }
 
@@ -548,39 +703,92 @@ input, select {
   background: var(--raised);
 }
 
-/* 外观：五套皮肤横排色块 + 跟随系统开关 */
-.theme-swatches { display: flex; gap: 4px; padding: 12px 0 6px; }
-.theme-swatch {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 2px 0 6px; border-radius: 12px;
-  color: var(--text-2); font-size: 12px;
+/* 外观：设置首页入口行 + 主题页两列色卡 */
+.theme-entry-row { border-bottom: none; }
+.theme-entry-label { display: flex; align-items: center; gap: 8px; }
+.theme-entry-right { display: flex; align-items: center; gap: 8px; color: var(--text-3); }
+.theme-entry-name { color: var(--text-2); font-size: 14px; }
+.theme-mini { display: inline-flex; align-items: center; gap: 3px; }
+.theme-mini i {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--sw-brand);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
-/* 每个色块的预览色写死在 data-theme-pref 上，不随当前主题变化 */
-.theme-swatch[data-theme-pref="light"]  { --sw-bg: #f3f6f8; --sw-card: #ffffff; --sw-brand: #003058; --sw-accent: #19bcc3; }
-.theme-swatch[data-theme-pref="dark"]   { --sw-bg: #0b131c; --sw-card: #121d29; --sw-brand: #19bcc3; --sw-accent: #46d3d9; }
-.theme-swatch[data-theme-pref="starry"] { --sw-bg: #0a0d1f; --sw-card: #12162e; --sw-brand: #a99cff; --sw-accent: #f2c46d; }
-.theme-swatch[data-theme-pref="amber"]  { --sw-bg: #faf3e6; --sw-card: #fffdf8; --sw-brand: #8a4b10; --sw-accent: #e08a00; }
-.theme-swatch[data-theme-pref="pink"]   { --sw-bg: #fff0f6; --sw-card: #ffffff; --sw-brand: #e31b23; --sw-accent: #f2c200; }
-.swatch-chip {
-  position: relative; width: 36px; height: 36px; border-radius: 50%;
-  background: linear-gradient(145deg, var(--sw-bg) 0 46%, var(--sw-card) 46% 100%);
-  border: 1px solid var(--line);
-  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
-}
-.swatch-chip::before,
-.swatch-chip::after { content: ""; position: absolute; border-radius: 50%; }
-.swatch-chip::before { left: 6px; top: 6px; width: 11px; height: 11px; background: var(--sw-brand); }
-.swatch-chip::after { right: 6px; bottom: 6px; width: 9px; height: 9px; background: var(--sw-accent); }
-.theme-swatch.is-active { color: var(--text); font-weight: 600; }
-.theme-swatch.is-active .swatch-chip {
-  transform: translateY(-1px);
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent-ink);
-}
-.theme-swatch:active .swatch-chip { transform: scale(0.94); }
+.theme-mini i:nth-child(1) { background: var(--sw-bg); }
+.theme-mini i:nth-child(2) { background: var(--sw-card); }
+.theme-mini i:nth-child(3) { background: var(--sw-brand); }
+.theme-mini i:nth-child(4) { background: var(--sw-accent); }
 
-.theme-auto-row { border-top: 1px solid var(--line); }
+.theme-auto-card { margin-bottom: 16px; }
 .theme-auto-label { display: flex; flex-direction: column; gap: 2px; }
 .theme-auto-label em { font-style: normal; font-size: 12px; color: var(--text-3); }
+
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* 每套皮肤的预览色写死在 data-swatch 上，不随当前皮肤变化。
+   注意这是「预览色」不是界面令牌：界面颜色仍走 html[data-theme] 的 CSS 变量。 */
+[data-swatch="light"]  { --sw-bg: #f3f6f8; --sw-card: #ffffff; --sw-text: #10202e; --sw-text-2: #5b6b7a; --sw-brand: #003058; --sw-accent: #19bcc3; --sw-on: #ffffff; }
+[data-swatch="dark"]   { --sw-bg: #0b131c; --sw-card: #121d29; --sw-text: #e9eff6; --sw-text-2: #a6b4c2; --sw-brand: #19bcc3; --sw-accent: #46d3d9; --sw-on: #04222a; }
+[data-swatch="starry"] { --sw-bg: #0a0d1f; --sw-card: #12162e; --sw-text: #e9e9ff; --sw-text-2: #a8a8c8; --sw-brand: #a99cff; --sw-accent: #f2c46d; --sw-on: #0b0d20; }
+[data-swatch="amber"]  { --sw-bg: #faf3e6; --sw-card: #fffdf8; --sw-text: #2b2013; --sw-text-2: #6e5c45; --sw-brand: #8a4b10; --sw-accent: #e08a00; --sw-on: #fff8ec; }
+[data-swatch="pink"]   { --sw-bg: #fff0f6; --sw-card: #ffffff; --sw-text: #000000; --sw-text-2: #6b5560; --sw-brand: #e31b23; --sw-accent: #f2c200; --sw-on: #ffffff; }
+[data-swatch="sky"]    { --sw-bg: #eaf4fb; --sw-card: #ffffff; --sw-text: #0e2433; --sw-text-2: #4f6579; --sw-brand: #146c94; --sw-accent: #f2a93b; --sw-on: #f5fbff; }
+[data-swatch="grape"]  { --sw-bg: #f5f1fa; --sw-card: #ffffff; --sw-text: #241a33; --sw-text-2: #615473; --sw-brand: #5b3d8f; --sw-accent: #d9a441; --sw-on: #fbf7ff; }
+[data-swatch="barbie"] { --sw-bg: #fff0f7; --sw-card: #ffffff; --sw-text: #2a0f1e; --sw-text-2: #6b4a5c; --sw-brand: #d01578; --sw-accent: #a64fc9; --sw-on: #ffffff; }
+
+.theme-card {
+  display: flex; flex-direction: column;
+  padding: 0; overflow: hidden; text-align: left;
+  background: var(--sw-bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.theme-card:active { transform: scale(0.985); }
+.theme-card.is-active {
+  border-color: var(--sw-brand);
+  box-shadow: 0 0 0 1px var(--sw-brand);
+}
+
+.theme-card-preview { display: block; padding: 14px 14px 8px; }
+/* 星空的预览也撒几颗星点，和实机观感对上。点要落在窗口四周的留白里，
+   落进窗口会被卡片色盖住。 */
+.theme-card[data-swatch="starry"] .theme-card-preview {
+  background-image:
+    radial-gradient(circle at 5% 10%, rgba(255, 255, 255, 0.9) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 95% 12%, rgba(255, 255, 255, 0.75) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 7% 91%, rgba(255, 255, 255, 0.6) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 93% 92%, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.6px);
+}
+.tp-window {
+  display: flex; flex-direction: column; gap: 7px;
+  min-height: 74px; padding: 12px 12px 13px;
+  background: var(--sw-card);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.tp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tp-bar { height: 6px; width: 34%; border-radius: 3px; background: var(--sw-text-2); opacity: 0.75; }
+.tp-bar-2 { width: 55%; opacity: 0.45; }
+.tp-amount { height: 8px; width: 30%; border-radius: 4px; background: var(--sw-text); }
+.tp-row-2 { margin-top: auto; }
+.tp-pill { height: 10px; width: 40%; border-radius: 999px; background: var(--sw-brand); }
+.tp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sw-accent); }
+
+.theme-card-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px 12px;
+  color: var(--sw-text); font-size: 14px; font-weight: 500;
+}
+.theme-card-check {
+  display: flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--sw-brand); color: var(--sw-on);
+  font-size: 12px; line-height: 1;
+  opacity: 0; transform: scale(0.8);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.theme-card.is-active .theme-card-check { opacity: 1; transform: scale(1); }
 .switch {
   position: relative; flex: none; width: 44px; height: 26px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2);
