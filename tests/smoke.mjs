@@ -157,7 +157,7 @@ async function main() {
   const about = JSON.parse(await evalJs(`JSON.stringify({
     hasHero: !!document.querySelector('.about-hero'),
     hasTitle: document.querySelector('#view').textContent.includes('使用帮助'),
-    version: document.querySelector('#view').textContent.includes('v1.13.0'),
+    version: document.querySelector('#view').textContent.includes('v1.13.1'),
     backBtn: !!document.querySelector('[data-action="back-settings"]'),
   })`));
   results.push(['关于/帮助页', about.hasHero && about.hasTitle && about.version && about.backBtn, about]);
@@ -1202,6 +1202,16 @@ async function main() {
   await sleep(300);
   await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
   await sleep(300);
+  // 芭比粉的浅粉填充要真的落到令牌上：按钮 / FAB 用 #FABEF1，字用深梅色
+  const barbieFill = JSON.parse(await evalJs(`JSON.stringify({
+    fill: getComputedStyle(document.documentElement).getPropertyValue('--brand-fill').trim().toLowerCase(),
+    strong: getComputedStyle(document.documentElement).getPropertyValue('--brand-fill-strong').trim().toLowerCase(),
+    on: getComputedStyle(document.documentElement).getPropertyValue('--on-brand').trim().toLowerCase(),
+  })`));
+  results.push(['主题·芭比粉浅粉填充与深梅字',
+    barbieFill.fill === '#fabef1' && barbieFill.strong === '#f2a0e2'
+    && barbieFill.on === '#5c0b3f',
+    barbieFill]);
   await evalJs(`document.querySelector('.theme-auto-row').click()`);
   await sleep(300);
   const themeAuto = JSON.parse(await evalJs(`JSON.stringify({

@@ -10,7 +10,7 @@ import {
 
 // 应用版本：关于页与导出备份共用这一处，别再手写第二份。
 // 语义化版本：patch = 修复/小调整，minor = 新功能，major = 重大新功能或不兼容变化。
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.13.1';
 
 // ---------- DOM 工具 ----------
 const $ = (sel, root = document) => root.querySelector(sel);

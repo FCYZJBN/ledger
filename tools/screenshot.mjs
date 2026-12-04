@@ -205,6 +205,18 @@ async function main() {
     await shot(file);
   }
 
+  // 芭比粉浅粉小样：记一笔的主按钮 + 主题页选中态
+  await evalJs(`document.querySelector('#fab').click()`);
+  await sleep(500);
+  await shot('17-record-barbie');
+  await evalJs(`document.querySelector('#sheet-backdrop').click()`);
+  await sleep(300);
+  await evalJs(`[...document.querySelectorAll('.tab')].find(b => b.dataset.tab === 'settings').click()`);
+  await sleep(500);
+  await evalJs(`document.querySelector('[data-action="open-themes"]').click()`);
+  await sleep(500);
+  await shot('18-theme-barbie');
+
   console.log('✅ 截图完成 ->', OUT);
   ws.close();
   chrome.kill();
